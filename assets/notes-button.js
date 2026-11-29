@@ -1,4 +1,4 @@
-// 各タブの見出しの横に「📝 メモ」ボタンを出す。押すとメモページ（memo.html）がそのタブで絞り込まれて開く。
+// 各タブの見出しの横に「📝 騰落レシオのメモ」のようなボタンを出す。押すとメモページ（memo.html）がそのタブで絞り込まれて開く。
 // ログイン済みなら件数も出す（Supabase の部品は読み込まず、保存済みのログイン情報で件数だけ問い合わせる）。
 window.NOTE_PAGES = [
   ['index', '騰落レシオ'], ['sinyou', '信用残'], ['saitei', '裁定残'], ['per', 'PER'], ['pbr', 'PBR'],
@@ -17,7 +17,7 @@ window.NOTE_PAGES = [
     const a = document.createElement('a');
     a.className = 'memo-link';
     a.href = 'memo.html?page=' + page;
-    a.append('📝 メモ', count);
+    a.append(`📝 ${window.NOTE_PAGES.find(p => p[0] === page)[1]}のメモ`, count);
     header.prepend(a);
     showCount(count);
   }
