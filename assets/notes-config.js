@@ -4,6 +4,6 @@
 // 「secret」「service_role」と書かれたキーは絶対に入れないこと（このリポジトリは公開されています）。
 // publishable キーは公開しても大丈夫なキーで、メモは本人しか読めないように Supabase 側で守っています。
 window.NOTES_CONFIG = {
-  url: '',
-  key: '',
+  url: 'https://bnnccaqbbkboezrypnlq.supabase.co',
+  key: 'sb_publishable_cL2BD-qyIv_-OFjt7LKVrw_ZuFCakqt',
 };
