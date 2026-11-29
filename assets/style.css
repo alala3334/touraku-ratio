@@ -109,3 +109,51 @@ td.cold, .badge.cold { background: #2a6fd0; color: #fff; font-weight: 700; }
   .tabs a { padding: 14px 4px; font-size: 17px; }
 }
 .more { border: 1px solid var(--border); background: transparent; color: var(--text-secondary); padding: 6px 14px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
+/* 各タブの「📝 メモ」ボタン（見出しの右） */
+.memo-link { float: right; margin: 0 0 6px 12px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface-1); color: var(--text-primary); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.memo-link .n { color: var(--series-1); }
+/* メモページ */
+.notes-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
+.notes-filter button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); padding: 6px 12px; border-radius: 99px; font: inherit; font-size: 13px; cursor: pointer; }
+.notes-filter button[aria-pressed="true"] { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
+.notes-filter .n { opacity: .8; }
+.notes-target { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.notes select { font: inherit; font-size: 15px; color: var(--text-primary); background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+.note-tab { display: inline-block; padding: 0 8px; border-radius: 4px; background: var(--grid); color: var(--text-secondary); text-decoration: none; font-weight: 600; }
+.notes .thumb.pdf { width: 150px; height: 150px; cursor: pointer; }
+.notes .thumb.pdf img { height: 108px; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); background: #fff; }
+.notes .pdf-blank { height: 108px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.notes .thumb.pdf .cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 3px 6px; font-size: 11px; color: var(--text-secondary); line-height: 1.4; text-align: left; }
+.notes .thumb.pdf .tag { background: #d63b3a; color: #fff; font-weight: 700; padding: 0 4px; border-radius: 3px; }
+.notes .thumb.pdf .name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes .thumb { cursor: pointer; }
+/* メモの部品 */
+.notes .row-head h2 { margin-bottom: 8px; }
+.notes-count { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
+.notes-user { font-size: 12px; color: var(--text-muted); }
+.notes-user a { color: inherit; }
+.notes button { border: 1px solid var(--border); background: transparent; color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
+.notes button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
+.notes button:disabled { opacity: .45; cursor: default; }
+.notes textarea, .notes input { width: 100%; font: inherit; font-size: 16px; color: var(--text-primary); background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.notes textarea { resize: vertical; min-height: 72px; line-height: 1.6; }
+.notes-login { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; max-width: 640px; }
+@media (max-width: 600px) { .notes-login { grid-template-columns: 1fr; } }
+.notes-compose { border-radius: 10px; }
+.notes-compose.drag { outline: 2px dashed var(--series-1); outline-offset: 4px; }
+.notes-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.notes-actions button:first-child { margin-right: auto; }
+.notes-status { font-size: 13px; color: var(--text-secondary); min-height: 1em; margin: 6px 0; }
+.notes-status.error { color: var(--hot); }
+.notes-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.notes .thumb { position: relative; width: 120px; height: 90px; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-0); }
+.notes .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.notes .thumb .x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border-radius: 99px; background: rgba(0,0,0,.6); border: 0; color: #fff; font-size: 16px; line-height: 26px; }
+.note-item { border-top: 1px solid var(--grid); padding: 12px 0; }
+.note-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: var(--text-muted); }
+.note-buttons { margin-left: auto; display: inline-flex; gap: 6px; }
+.note-buttons button { padding: 3px 10px; font-size: 12px; }
+.note-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.7; margin-top: 4px; }
+.note-body a { color: var(--series-1); }
+.notes-viewer { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.notes-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }

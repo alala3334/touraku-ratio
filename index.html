@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>騰落レシオ記録</title>
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=13">
 <style>
 #ratioChart { height: 340px; }
 #nikkeiChart { height: 170px; }
@@ -169,5 +169,7 @@ function setRange(months) {
 
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
+<script src="assets/notes-config.js?v=2"></script>
+<script src="assets/notes-button.js?v=2"></script>
 </body>
 </html>
