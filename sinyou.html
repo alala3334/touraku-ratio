@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>信用残・評価損益率</title>
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <style>
 #pnlChart { height: 280px; }
 #ratioChart { height: 150px; }
@@ -185,5 +185,7 @@ function setRange(months) {
 
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
+<script src="assets/notes-config.js?v=1"></script>
+<script src="assets/notes.js?v=1"></script>
 </body>
 </html>
