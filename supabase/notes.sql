@@ -3,13 +3,13 @@
 -- 保有株管理アプリと同じプロジェクトで実行して大丈夫です（ほかのテーブルには影響しません）。
 -- 何度実行しても壊れないように書いてあります。
 
--- メモ。page はタブの名前（index / sinyou / kairi など）
+-- メモ。page はタブの名前（index / sinyou / kairi など。general はどのタブでもない共通のメモ）
 create table if not exists public.market_notes (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   page        text not null,
   body        text not null default '',
-  images      jsonb not null default '[]',   -- 画像の保存場所（Storage のパス）の一覧
+  images      jsonb not null default '[]',   -- 添付（画像・PDF）の一覧。[{kind, path, thumb, name, pages}]
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -45,12 +45,12 @@ begin
 end;
 $$;
 
--- 画像の置き場所（非公開）。1枚 10MB まで、画像だけ
+-- 画像・PDF の置き場所（非公開）。1ファイル 20MB まで、画像と PDF だけ
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('market-notes', 'market-notes', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+values ('market-notes', 'market-notes', false, 20971520, array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
--- 画像は「自分のユーザーID/ファイル名」に置き、自分のフォルダだけ読み書きできる
+-- ファイルは「自分のユーザーID/ファイル名」に置き、自分のフォルダだけ読み書きできる
 drop policy if exists "market notes images select" on storage.objects;
 create policy "market notes images select" on storage.objects for select to authenticated
   using (bucket_id = 'market-notes' and (storage.foldername(name))[1] = auth.uid()::text);
