@@ -133,10 +133,12 @@ const CHARTS = [
   { id: 'ratioChart', title: '信用買い残 ÷ プライム時価総額（%）', note: '点線: 2009年以降の平均', height: 300, digits: 2,
     lines: [{ label: '週次（推定）', unit: '%', color: '--series-1', width: 2, src: 'w', value: x => x.ratio, d: 3 },
             { label: '月末（公表値）', unit: '%', color: '--series-2', width: 1, src: 'm', markers: true, value: x => x.ratio, d: 3 }], avg: true },
+  { id: 'nikkeiChart', title: '日経225 終値', note: '各週の最終営業日', height: 170, digits: 0,
+    lines: [{ label: '日経', color: '--nikkei', width: 1.5, src: 'w', value: x => x.nikkei, d: 0 }] },
   { id: 'buyChart', title: '信用買い残（兆円）', height: 150, digits: 1,
     lines: [{ label: '信用買い残', unit: '兆円', color: '--series-3', src: 'w', value: x => cho(x.buy), d: 2 }] },
   { id: 'capChart', title: 'プライム時価総額（兆円）', note: '2022年3月以前は東証一部', height: 150, digits: 0,
-    lines: [{ label: '時価総額（推定）', unit: '兆円', color: '--nikkei', src: 'w', value: x => cho(x.cap), d: 0 },
+    lines: [{ label: '時価総額（推定）', unit: '兆円', color: '--series-4', src: 'w', value: x => cho(x.cap), d: 0 },
             { label: '時価総額（月末）', unit: '兆円', color: '--series-2', width: 1, src: 'm', markers: true, value: x => cho(x.cap), d: 0 }] },
 ];
 
@@ -191,7 +193,7 @@ function setRange() {
 function show(t) {
   const e = byTime.get(t) || { w: weeks[weeks.length - 1] };
   const parts = [`<span><b>${t || e.w.date}</b></span>`];
-  if (e.w) parts.push(`<span>週次比率 <b>${fmt(e.w.ratio, 3)}</b>%（推定）</span>`, `<span>信用買い残 <b>${fmt(cho(e.w.buy), 2)}</b>兆円</span>`, `<span>時価総額 <b>${fmt(cho(e.w.cap), 0)}</b>兆円（推定）</span>`);
+  if (e.w) parts.push(`<span>週次比率 <b>${fmt(e.w.ratio, 3)}</b>%（推定）</span>`, `<span>日経 <b>${fmt(e.w.nikkei, 0)}</b></span>`, `<span>信用買い残 <b>${fmt(cho(e.w.buy), 2)}</b>兆円</span>`, `<span>時価総額 <b>${fmt(cho(e.w.cap), 0)}</b>兆円（推定）</span>`);
   if (e.m) parts.push(`<span>月末比率 <b>${fmt(e.m.ratio, 3)}</b>%</span>`, `<span>${e.m.market === 'prime' ? 'プライム' : '東証一部'}時価総額 <b>${fmt(cho(e.m.cap), 0)}</b>兆円（公表値）</span>`);
   const lv = e.w && level(e.w.ratio);
   if (lv) parts.push(`<span class="badge ${lv}">${lv === 'hot' ? '過去の上位10%' : '過去の下位10%'}</span>`);
@@ -214,6 +216,6 @@ function downloadCsv(ev) {
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
 <script src="assets/notes-config.js?v=2"></script>
-<script src="assets/notes-button.js?v=2"></script>
+<script src="assets/notes-button.js?v=3"></script>
 </body>
 </html>

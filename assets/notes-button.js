@@ -6,7 +6,9 @@ window.NOTE_PAGES = [
 ];
 
 (() => {
-  const page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
+  // 「…/touraku-ratio/」「…/touraku-ratio」（最後の / なし）「…/index.html」はどれも騰落レシオのページ
+  const last = location.pathname.split('/').pop();
+  const page = /\.html$/.test(last) ? last.replace(/\.html$/, '') : 'index';
   if (page === 'memo' || !window.NOTE_PAGES.some(p => p[0] === page)) return;
 
   function add() {
