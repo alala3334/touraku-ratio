@@ -2,7 +2,7 @@
 // ログイン済みなら件数も出す（Supabase の部品は読み込まず、保存済みのログイン情報で件数だけ問い合わせる）。
 window.NOTE_PAGES = [
   ['index', '騰落レシオ'], ['sinyou', '信用残'], ['saitei', '裁定残'], ['per', 'PER'], ['pbr', 'PBR'],
-  ['kokusai', '国債金利'], ['kairi', '乖離率'], ['gyaku', '逆イールド'], ['kaizan', '買残比率'], ['general', '共通'],
+  ['kokusai', '国債金利'], ['kairi', '乖離率'], ['gyaku', '逆イールド'], ['kaizan', '買残比率'], ['baibai', '売買代金'], ['general', '共通'],
 ];
 
 (() => {
