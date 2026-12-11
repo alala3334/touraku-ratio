@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>米国債 逆イールド</title>
-<link rel="stylesheet" href="assets/style.css?v=13">
+<link rel="stylesheet" href="assets/style.css?v=14">
 <style>
 #curve { width: 100%; height: 260px; display: block; }
-#curve text { font-size: 12px; fill: var(--text-secondary); }
-.curve-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-secondary); margin: 2px 0 4px; }
+#curve text { font-size: 14px; fill: var(--text-secondary); }
+.curve-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--text-secondary); margin: 2px 0 4px; }
 .curve-legend b { color: var(--text-primary); font-weight: 600; }
 .rec-chip { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; }
 </style>
@@ -39,7 +39,7 @@
   </section>
 
   <section class="card">
-    <h2 style="font-size:15px;margin:0 0 4px">イールドカーブ（利回り曲線）</h2>
+    <h2 style="font-size:17px;margin:0 0 4px">イールドカーブ（利回り曲線）</h2>
     <div class="curve-legend" id="curveLegend"></div>
     <svg id="curve" role="img" aria-label="米国債のイールドカーブ"></svg>
     <p class="note">横軸は国債の期間、縦軸は利回りです。右上がりがふつうの形で、右下がり（短期のほうが高い）が逆イールドです。上のチャートにカーソルを合わせる（スマホは指でなぞる）と、その日のカーブに切り替わります。</p>
@@ -57,7 +57,7 @@
 </main>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script src="assets/common.js?v=8"></script>
+<script src="assets/common.js?v=9"></script>
 <script>
 const s10_2 = r => r.y10 != null && r.y2 != null ? r.y10 - r.y2 : null;
 const s10_3m = r => r.y10 != null && r.y3m != null ? r.y10 - r.y3m : null;
@@ -123,7 +123,7 @@ function renderTiles() {
     const ongoing = lastInv.end === last.date;
     invTile = ongoing
       ? tile('逆イールド継続中（10年−2年）', span(lastInv.start, last.date), `${lastInv.start} から`)
-      : tile('直近の逆イールド（10年−2年）', `${lastInv.start.slice(0, 7).replace('-', '/')}〜${lastInv.end.slice(0, 7).replace('-', '/')}`, `${span(lastInv.start, lastInv.end)}続いた · 解消から${span(lastInv.end, last.date)}`);
+      : tile('直近の逆イールド（10年−2年）', `${lastInv.start.slice(0, 7).replace('-', '/')}〜<wbr>${lastInv.end.slice(0, 7).replace('-', '/')}`, `${span(lastInv.start, lastInv.end)}続いた · 解消から${span(lastInv.end, last.date)}`);
   }
   document.getElementById('tiles').innerHTML =
     spreadTile('長短金利差 10年 − 2年', s10_2, true) +

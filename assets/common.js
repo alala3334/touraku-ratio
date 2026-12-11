@@ -7,7 +7,7 @@ const pct = (v, d = 2) => v == null || !isFinite(v) ? '-' : (v >= 0 ? '+' : '') 
 function chartOptions(digits = 2) {
   return {
     autoSize: true,
-    layout: { background: { color: css('--surface-1') }, textColor: css('--text-secondary'), fontSize: 11 },
+    layout: { background: { color: css('--surface-1') }, textColor: css('--text-secondary'), fontSize: 13 },
     grid: { vertLines: { visible: false }, horzLines: { color: css('--grid') } },
     rightPriceScale: { borderVisible: false, minimumWidth: 70 },
     timeScale: { borderVisible: false },
@@ -32,4 +32,20 @@ function syncTimeScales(charts) {
 document.addEventListener('DOMContentLoaded', () => {
   const cur = document.querySelector('.tabs [aria-current="page"]');
   if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - 16;
+});
+
+// タイルの大きな数字が箱からはみ出すときだけ、入る大きさまで文字を小さくする
+function fitTiles() {
+  document.querySelectorAll('.tile .value').forEach(v => {
+    v.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(v).fontSize);
+    while (v.scrollWidth > v.clientWidth + 1 && size > 16) { size -= 1; v.style.fontSize = size + 'px'; }
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const tiles = document.getElementById('tiles');
+  if (!tiles) return;
+  new MutationObserver(fitTiles).observe(tiles, { childList: true, subtree: true, characterData: true });
+  addEventListener('resize', fitTiles);
+  fitTiles();
 });
