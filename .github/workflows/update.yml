@@ -38,6 +38,8 @@ jobs:
         run: python scripts/fetch_yield.py
       - name: 東証の市場別時価総額（月末）を取得
         run: python scripts/fetch_jika.py
+      - name: 東証3市場の売買代金・出来高を取得
+        run: python scripts/fetch_vol.py
       - name: 変更があればコミット
         run: |
           if git diff --quiet -- data/*.csv; then

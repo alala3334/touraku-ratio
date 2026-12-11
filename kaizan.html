@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>信用買い残 ÷ プライム時価総額</title>
-<link rel="stylesheet" href="assets/style.css?v=14">
+<link rel="stylesheet" href="assets/style.css?v=15">
 </head>
 <body>
 <main>
-  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html" aria-current="page">買残比率</a></nav>
+  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html" aria-current="page">買残比率</a><a href="baibai.html">売買代金</a></nav>
   <header>
     <h1>信用買い残 ÷ プライム時価総額</h1>
     <p>信用買い残の金額がプライム市場の時価総額の何%か（週次） · 出典 信用買い残: <a href="https://nikkei225jp.com/data/sinyou.php" target="_blank" rel="noopener">nikkei225jp.com</a> / 時価総額: <a href="https://www.jpx.co.jp/markets/statistics-equities/misc/02.html" target="_blank" rel="noopener">JPX 市場別時価総額</a> · 最終更新 <span id="updated">-</span></p>
@@ -216,6 +216,6 @@ function downloadCsv(ev) {
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
 <script src="assets/notes-config.js?v=2"></script>
-<script src="assets/notes-button.js?v=3"></script>
+<script src="assets/notes-button.js?v=4"></script>
 </body>
 </html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東証 売買代金</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main>
+  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a><a href="baibai.html" aria-current="page">売買代金</a></nav>
+  <header>
+    <h1>東証 売買代金</h1>
+    <p>プライム・スタンダード・グロースの売買代金と出来高（日次） · 出典 <a href="https://nikkei225jp.com/data/vol.php" target="_blank" rel="noopener">nikkei225jp.com</a> · 最終更新 <span id="updated">-</span></p>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+  <p id="error"></p>
+
+  <section class="card">
+    <div class="controls">
+      <div class="seg" id="range" role="group" aria-label="表示期間">
+        <button data-m="3">3カ月</button><button data-m="6">6カ月</button><button data-m="12" aria-pressed="true">1年</button><button data-m="36">3年</button><button data-m="0">全期間</button>
+      </div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <div id="charts"></div>
+    <p class="note">売買代金は、その日に売買が成立した株の金額の合計です。多いほど市場が活発で、大きく上げた日や下げた日に増えやすく、「売買代金を伴った上昇・下落」は強い動きとされます。棒の色は、その日の売買代金が過去1年（約245営業日）の上位10%なら赤、下位10%なら青です。データは2022年4月（東証がプライム・スタンダード・グロースに分かれたとき）からです。</p>
+  </section>
+
+  <section class="card">
+    <div class="row-head">
+      <h2>日次データ</h2>
+      <span class="legend-note"><span class="chip" style="background:#d63b3a;color:#fff;font-weight:700">過去1年の上位10%</span><span class="chip" style="background:#2a6fd0;color:#fff;font-weight:700">下位10%</span></span>
+      <a href="data/vol.csv" download>CSV をダウンロード</a>
+    </div>
+    <div class="table-wrap"><table id="table"></table></div>
+    <p><button id="showAll" class="more" hidden>すべての日を表示</button></p>
+  </section>
+</main>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="assets/common.js?v=9"></script>
+<script>
+const MA = 25, YEAR = 245;
+const cho = v => v == null ? null : v / 10000; // 億円 → 兆円
+const tile = (label, value, sub, hero) => `<div class="tile${hero ? ' hero' : ''}"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub || ''}</div></div>`;
+const levelName = { hot: '過去1年の上位10%', cold: '過去1年の下位10%' };
+
+let rows = [], byTime = new Map(), months = 12, showAll = false, built = [];
+
+async function main() {
+  const json = await (await fetch('data/vol.json', { cache: 'no-cache' })).json();
+  rows = json.rows.map(r => Object.fromEntries(json.fields.map((k, i) => [k, r[i]])));
+  // 前日比・25日平均・過去1年の中での位置（上位/下位10%）を計算する
+  rows.forEach((r, i) => {
+    const p = rows[i - 1];
+    r.chg = p && p.prime_value ? (r.prime_value / p.prime_value - 1) * 100 : null;
+    if (i + 1 >= MA) r.ma = rows.slice(i + 1 - MA, i + 1).reduce((s, x) => s + x.prime_value, 0) / MA;
+    r.vsMa = r.ma ? r.prime_value / r.ma : null;
+    if (i + 1 >= YEAR) {
+      const win = rows.slice(i + 1 - YEAR, i + 1).map(x => x.prime_value).sort((a, b) => a - b);
+      r.level = r.prime_value >= win[Math.floor(YEAR * 0.9)] ? 'hot' : r.prime_value <= win[Math.floor(YEAR * 0.1)] ? 'cold' : '';
+    }
+    r.total = (r.prime_value || 0) + (r.std_value || 0) + (r.growth_value || 0);
+    byTime.set(r.date, r);
+  });
+  document.getElementById('updated').textContent = json.updated.replace('T', ' ');
+  document.querySelectorAll('#range button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    months = Number(b.dataset.m);
+    setRange();
+  }));
+  document.getElementById('showAll').addEventListener('click', () => { showAll = true; renderTable(); });
+  renderTiles();
+  renderTable();
+  buildCharts();
+  setRange();
+  show(null);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); setData(); });
+}
+
+const signedPct = v => v == null ? '-' : (v >= 0 ? '+' : '') + fmt(v, 1) + '%';
+
+function renderTiles() {
+  const r = rows[rows.length - 1];
+  const badge = r.level ? `<span class="badge ${r.level}">${r.level === 'hot' ? '多い' : '少ない'}</span>` : '';
+  document.getElementById('tiles').innerHTML =
+    tile('プライム 売買代金', `<span style="white-space:nowrap">${fmt(cho(r.prime_value), 2)}<small>兆円</small></span>${badge}`, `${r.date} · 前日比 ${signedPct(r.chg)}`, true) +
+    tile('25日平均', `${fmt(cho(r.ma), 2)}<small>兆円</small>`, `今日は平均の ${fmt(r.vsMa, 2)}倍`) +
+    tile('プライム 出来高', `${fmt(r.prime_volume / 100, 1)}<small>億株</small>`, r.date) +
+    tile('スタンダード', `${fmt(r.std_value, 0)}<small>億円</small>`, '売買代金') +
+    tile('グロース', `${fmt(r.growth_value, 0)}<small>億円</small>`, '売買代金');
+}
+
+function renderTable() {
+  const LIMIT = 500;
+  let h = '<thead><tr><th>日付</th><th>日経225</th><th>プライム<br>売買代金(億円)</th><th>前日比</th><th>25日平均比<br>(倍)</th><th>出来高<br>(百万株)</th><th>スタンダード<br>(億円)</th><th>グロース<br>(億円)</th></tr></thead><tbody>';
+  const from = showAll ? 0 : Math.max(0, rows.length - LIMIT);
+  for (let i = rows.length - 1; i >= from; i--) {
+    const r = rows[i];
+    h += `<tr><td>${r.date}</td><td>${fmt(r.nikkei)}</td><td class="${r.level || ''}">${fmt(r.prime_value, 0)}</td><td>${signedPct(r.chg)}</td><td>${fmt(r.vsMa, 2)}</td><td>${fmt(r.prime_volume, 0)}</td><td>${fmt(r.std_value, 0)}</td><td>${fmt(r.growth_value, 0)}</td></tr>`;
+  }
+  document.getElementById('table').innerHTML = h + '</tbody>';
+  document.getElementById('showAll').hidden = showAll || rows.length <= LIMIT;
+}
+
+const CHARTS = [
+  { id: 'primeChart', title: 'プライム 売買代金（兆円）', height: 300, digits: 1,
+    legend: [['--series-1', '売買代金'], ['--series-2', '25日平均']],
+    lines: [{ label: 'プライム', unit: '兆円', color: '--series-1', hist: true, value: r => cho(r.prime_value), d: 2 },
+            { label: '25日平均', unit: '兆円', color: '--series-2', width: 2, value: r => cho(r.ma), d: 2 }] },
+  { id: 'subChart', title: 'スタンダード・グロース 売買代金（億円）', height: 170, digits: 0,
+    legend: [['--series-3', 'スタンダード'], ['--series-4', 'グロース']],
+    lines: [{ label: 'スタンダード', unit: '億円', color: '--series-3', value: r => r.std_value, d: 0 },
+            { label: 'グロース', unit: '億円', color: '--series-4', value: r => r.growth_value, d: 0 }] },
+  { id: 'nikkeiChart', title: '日経225 終値', height: 170, digits: 0,
+    lines: [{ label: '日経', color: '--nikkei', value: r => r.nikkei, d: 0 }] },
+];
+
+function buildCharts() {
+  const wrap = document.getElementById('charts');
+  for (const c of CHARTS) {
+    const legend = c.legend ? `<span class="toggles" style="display:inline-flex;margin-left:10px;font-weight:400">${c.legend.map(([col, l]) => `<span><span class="swatch" data-c="${col}"></span> ${l}</span>`).join('')}</span>` : '';
+    wrap.insertAdjacentHTML('beforeend', `<div class="chart-title">${c.title}${legend}</div><div id="${c.id}" style="height:${c.height}px"></div>`);
+    const chart = LightweightCharts.createChart(document.getElementById(c.id), chartOptions(c.digits));
+    const series = c.lines.map(l => l.hist
+      ? chart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: true, priceFormat: { type: 'custom', formatter: v => fmt(v, l.d), minMove: 0.01 } })
+      : chart.addLineSeries({ lineWidth: l.width || 1.5, priceLineVisible: false, crosshairMarkerRadius: 4, priceFormat: { type: 'custom', formatter: v => fmt(v, l.d), minMove: 0.01 } }));
+    built.push({ conf: c, chart, series });
+  }
+  setData();
+  applyTheme();
+  syncTimeScales(built.map(b => b.chart));
+  for (const src of built) src.chart.subscribeCrosshairMove(p => {
+    show(p.time || null);
+    for (const dst of built) {
+      if (dst === src) continue;
+      const r = p.time && byTime.get(p.time);
+      const v = r ? dst.conf.lines[0].value(r) : null;
+      if (v != null) dst.chart.setCrosshairPosition(v, p.time, dst.series[0]); else dst.chart.clearCrosshairPosition();
+    }
+  });
+}
+
+// 棒は過去1年の上位10%を赤、下位10%を青、それ以外は通常の色にする
+function setData() {
+  const hot = css('--hot'), cold = css('--cold');
+  for (const b of built) b.conf.lines.forEach((l, i) => {
+    const base = css(l.color);
+    b.series[i].setData(rows.map(r => {
+      const v = l.value(r);
+      if (v == null) return { time: r.date };
+      if (!l.hist) return { time: r.date, value: v };
+      return { time: r.date, value: v, color: r.level === 'hot' ? hot : r.level === 'cold' ? cold : base + '99' };
+    }));
+  });
+}
+
+function applyTheme() {
+  for (const b of built) {
+    b.chart.applyOptions(chartOptions(b.conf.digits));
+    b.conf.lines.forEach((l, i) => { if (!l.hist) b.series[i].applyOptions({ color: css(l.color) }); });
+  }
+  document.querySelectorAll('.swatch').forEach(el => el.style.background = css(el.dataset.c));
+}
+
+function setRange() {
+  const ts = built[0].chart.timeScale();
+  if (!months) { ts.fitContent(); return; }
+  const last = rows[rows.length - 1].date;
+  const d = new Date(last); d.setMonth(d.getMonth() - months);
+  ts.setVisibleRange({ from: d.toISOString().slice(0, 10), to: last });
+}
+
+function show(t) {
+  const r = byTime.get(t) || rows[rows.length - 1];
+  const parts = [`<span><b>${r.date}</b></span>`,
+    `<span>プライム <b>${fmt(cho(r.prime_value), 2)}</b>兆円（前日比 ${signedPct(r.chg)}）</span>`,
+    `<span>25日平均 <b>${fmt(cho(r.ma), 2)}</b>兆円</span>`,
+    `<span>スタンダード <b>${fmt(r.std_value, 0)}</b>億円</span>`, `<span>グロース <b>${fmt(r.growth_value, 0)}</b>億円</span>`,
+    `<span>日経 <b>${fmt(r.nikkei, 0)}</b></span>`];
+  if (r.level) parts.push(`<span class="badge ${r.level}">${levelName[r.level]}</span>`);
+  document.getElementById('readout').innerHTML = parts.join('');
+}
+
+main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
+</script>
+<script src="assets/notes-config.js?v=2"></script>
+<script src="assets/notes-button.js?v=4"></script>
+</body>
+</html>

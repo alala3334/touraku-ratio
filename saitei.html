@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裁定残</title>
-<link rel="stylesheet" href="assets/style.css?v=14">
+<link rel="stylesheet" href="assets/style.css?v=15">
 <style>
 #balanceChart { height: 300px; }
 #changeChart { height: 150px; }
@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html" aria-current="page">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a></nav>
+  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html" aria-current="page">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a><a href="baibai.html">売買代金</a></nav>
   <header>
     <h1>裁定買い残・売り残</h1>
     <p>プログラム売買の裁定取引残高 · 出典 <a href="https://nikkei225jp.com/data/saitei.php" target="_blank" rel="noopener">nikkei225jp.com</a> · 最終更新 <span id="updated">-</span></p>
@@ -203,6 +203,6 @@ function setRange() {
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
 <script src="assets/notes-config.js?v=2"></script>
-<script src="assets/notes-button.js?v=3"></script>
+<script src="assets/notes-button.js?v=4"></script>
 </body>
 </html>
