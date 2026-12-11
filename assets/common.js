@@ -11,7 +11,12 @@ function chartOptions(digits = 2) {
     grid: { vertLines: { visible: false }, horzLines: { color: css('--grid') } },
     rightPriceScale: { borderVisible: false, minimumWidth: 70 },
     timeScale: { borderVisible: false },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Magnet },
+    // 十字カーソルの目盛りラベル（その位置の数字・日付）は黄色地に黒文字
+    crosshair: {
+      mode: LightweightCharts.CrosshairMode.Magnet,
+      vertLine: { labelBackgroundColor: '#FFD43B' },
+      horzLine: { labelBackgroundColor: '#FFD43B' },
+    },
     localization: { locale: 'ja-JP', dateFormat: 'yyyy/MM/dd', priceFormatter: v => fmt(v, digits) },
     handleScale: { axisPressedMouseMove: { price: false } },
   };
