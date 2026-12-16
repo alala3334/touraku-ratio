@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a><a href="baibai.html" aria-current="page">売買代金</a></nav>
+  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a><a href="baibai.html" aria-current="page">売買代金</a><a href="keizai.html">経済指標</a></nav>
   <header>
     <h1>東証 売買代金</h1>
     <p>プライム・スタンダード・グロースの売買代金と出来高（日次） · 出典 <a href="https://nikkei225jp.com/data/vol.php" target="_blank" rel="noopener">nikkei225jp.com</a> · 最終更新 <span id="updated">-</span></p>
@@ -187,6 +187,6 @@ function show(t) {
 main().catch(e => { document.getElementById('error').textContent = 'データの読み込みに失敗しました: ' + e.message; });
 </script>
 <script src="assets/notes-config.js?v=2"></script>
-<script src="assets/notes-button.js?v=4"></script>
+<script src="assets/notes-button.js?v=5"></script>
 </body>
 </html>
