@@ -8,7 +8,8 @@
 <style>
 #pnlChart { height: 400px; }
 #ratioChart { height: 210px; }
-#balanceChart { height: 290px; }
+#buyChart { height: 260px; }
+#sellChart { height: 260px; }
 #nikkeiChart { height: 220px; }
 </style>
 </head>
@@ -34,10 +35,10 @@
     <div id="pnlChart"></div>
     <div class="chart-title">信用倍率（倍）</div>
     <div id="ratioChart"></div>
-    <div class="chart-title">信用残 金額（億円）
-      <span class="toggles" id="toggles" style="display:inline-flex;margin-left:10px;font-weight:400"></span>
-    </div>
-    <div id="balanceChart"></div>
+    <div class="chart-title"><span class="swatch" data-c="--series-1"></span> 信用買残 金額（億円）</div>
+    <div id="buyChart"></div>
+    <div class="chart-title"><span class="swatch" data-c="--series-2"></span> 信用売残 金額（億円）</div>
+    <div id="sellChart"></div>
     <div class="chart-title">日経225 週末終値</div>
     <div id="nikkeiChart"></div>
     <p class="note">信用残は毎週、前週末時点の値が火曜〜水曜ごろに発表されます。</p>
@@ -58,10 +59,6 @@
 <script>
 // 評価損益率の目安: -3% 超は天井圏、-15% 未満は底値圏（元サイトの色分けと同じ基準）
 const state = v => v == null ? null : v > -3 ? ['hot', '天井圏'] : v < -15 ? ['cold', '底値圏'] : ['mid', '中立'];
-const BALANCE = [
-  { key: 'buy_amount', label: '買残', color: '--series-1' },
-  { key: 'sell_amount', label: '売残', color: '--series-2' },
-];
 
 let rows = [], byTime = new Map(), charts = [], plots = [];
 
@@ -123,7 +120,9 @@ function addChart(id, defs, digits = 2) {
 function buildCharts() {
   const pnl = addChart('pnlChart', [{ key: 'pnl', color: '--series-1', width: 2 }]);
   addChart('ratioChart', [{ key: 'ratio', color: '--series-3' }]);
-  const bal = addChart('balanceChart', BALANCE, 0);
+  // 買残と売残は金額の大きさがかなり違うので、それぞれ別のチャートにして縦軸を合わせる
+  addChart('buyChart', [{ key: 'buy_amount', color: '--series-1', width: 2 }], 0);
+  addChart('sellChart', [{ key: 'sell_amount', color: '--series-2', width: 2 }], 0);
   addChart('nikkeiChart', [{ key: 'nikkei', color: '--nikkei' }], 0);
 
   for (const [v, c] of [[-3, '--hot'], [-10, '--text-muted'], [-15, '--cold']]) {
@@ -134,12 +133,6 @@ function buildCharts() {
     const r = base(); if (!r) return r;
     return { priceRange: { minValue: Math.min(r.priceRange.minValue, -17), maxValue: Math.max(r.priceRange.maxValue, -1) } };
   } });
-
-  const toggles = document.getElementById('toggles');
-  BALANCE.forEach((b, i) => {
-    toggles.insertAdjacentHTML('beforeend', `<label><input type="checkbox" id="tg-${b.key}" checked><span class="swatch" data-c="${b.color}"></span>${b.label}</label>`);
-    document.getElementById('tg-' + b.key).addEventListener('change', e => bal.series[i].applyOptions({ visible: e.target.checked }));
-  });
 
   applyTheme();
   syncTimeScales(charts.map(c => c.chart));
