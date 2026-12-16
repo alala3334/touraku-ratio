@@ -6,7 +6,8 @@
 <title>裁定残</title>
 <link rel="stylesheet" href="assets/style.css?v=15">
 <style>
-#balanceChart { height: 420px; }
+#buyChart { height: 340px; }
+#sellChart { height: 260px; }
 #changeChart { height: 210px; }
 #nikkeiChart { height: 230px; }
 </style>
@@ -30,11 +31,12 @@
       <div class="seg" id="range" role="group" aria-label="表示期間">
         <button data-m="3">3カ月</button><button data-m="6">6カ月</button><button data-m="12" aria-pressed="true">1年</button><button data-m="0">全期間</button>
       </div>
-      <div class="toggles" id="toggles"></div>
     </div>
     <div class="readout" id="readout"></div>
-    <div class="chart-title" id="balanceTitle"></div>
-    <div id="balanceChart"></div>
+    <div class="chart-title"><span class="swatch" data-c="--series-1"></span> <span id="buyTitle"></span></div>
+    <div id="buyChart"></div>
+    <div class="chart-title"><span class="swatch" data-c="--series-2"></span> <span id="sellTitle"></span></div>
+    <div id="sellChart"></div>
     <div class="chart-title" id="changeTitle"></div>
     <div id="changeChart"></div>
     <div class="chart-title">日経225 終値</div>
@@ -56,8 +58,8 @@
 <script>
 // 金額は億円（週次）、株数はチャートでは億株（元データは千株、日次）
 const MODES = {
-  amount: { buy: 'buy_amount', sell: 'sell_amount', scale: 1, unit: '億円', digits: 0, title: '裁定残 金額（億円）', change: '裁定買い残 前週比（億円）', every: '週' },
-  shares: { buy: 'buy_shares', sell: 'sell_shares', scale: 1 / 100000, unit: '億株', digits: 2, title: '裁定残 株数（億株）', change: '裁定買い残 前日比（億株）', every: '日' },
+  amount: { buy: 'buy_amount', sell: 'sell_amount', scale: 1, unit: '億円', digits: 0, title: '裁定買い残 金額（億円）', sellTitle: '裁定売り残 金額（億円）', change: '裁定買い残 前週比（億円）', every: '週' },
+  shares: { buy: 'buy_shares', sell: 'sell_shares', scale: 1 / 100000, unit: '億株', digits: 2, title: '裁定買い残 株数（億株）', sellTitle: '裁定売り残 株数（億株）', change: '裁定買い残 前日比（億株）', every: '日' },
 };
 const SIDES = [
   { key: 'buy', label: '買い残', color: '--series-1' },
@@ -65,7 +67,7 @@ const SIDES = [
 ];
 
 let rows = [], mode = 'amount', months = 12, view = [], byTime = new Map();
-let balanceChart, changeChart, nikkeiChart, lines = {}, changeSeries, nikkeiLine;
+let buyChart, sellChart, changeChart, nikkeiChart, lines = {}, changeSeries, nikkeiLine;
 
 async function main() {
   const res = await fetch('data/saitei.json', { cache: 'no-cache' });
@@ -94,7 +96,7 @@ function renderTiles() {
   const a = latest('buy_amount'), s = latest('buy_shares'), n = rows[rows.length - 1];
   const tile = (label, value, sub, hero) => `<div class="tile${hero ? ' hero' : ''}"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   document.getElementById('tiles').innerHTML =
-    tile('裁定買い残（金額）', `${fmt(a.buy_amount / 10000)}<small>兆円</small>`, `${a.date} 週 · 前週比 ${signed(a.buy_amount_chg, 0)}億円`, true) +
+    tile('裁定買い残（金額）', `<span style="white-space:nowrap">${fmt(a.buy_amount / 10000)}<small>兆円</small></span>`, `${a.date} 週 · 前週比 ${signed(a.buy_amount_chg, 0)}億円`, true) +
     tile('裁定売り残（金額）', `${fmt(a.sell_amount, 0)}<small>億円</small>`, `前週比 ${signed(a.sell_amount_chg, 0)}億円`) +
     tile('裁定買い残（株数）', `${fmt(s.buy_shares / 100000)}<small>億株</small>`, `${s.date} · 前日比 ${signed(s.buy_shares_chg / 100000)}億株`) +
     tile('裁定売り残（株数）', `${fmt(s.sell_shares / 100000)}<small>億株</small>`, `前日比 ${signed(s.sell_shares_chg / 100000)}億株`) +
@@ -115,22 +117,22 @@ function renderTable() {
 }
 
 function buildCharts() {
-  balanceChart = LightweightCharts.createChart(document.getElementById('balanceChart'), chartOptions(0));
+  // 買い残と売り残は大きさがかなり違うので、それぞれ別のチャートにして縦軸を合わせる
+  buyChart = LightweightCharts.createChart(document.getElementById('buyChart'), chartOptions(0));
+  sellChart = LightweightCharts.createChart(document.getElementById('sellChart'), chartOptions(0));
+  const sideChart = { buy: buyChart, sell: sellChart };
   changeChart = LightweightCharts.createChart(document.getElementById('changeChart'), chartOptions(0));
   nikkeiChart = LightweightCharts.createChart(document.getElementById('nikkeiChart'), chartOptions(0));
-  const toggles = document.getElementById('toggles');
   for (const s of SIDES) {
-    lines[s.key] = balanceChart.addLineSeries({ lineWidth: s.key === 'buy' ? 2 : 1.5, priceLineVisible: false, crosshairMarkerRadius: 4 });
-    toggles.insertAdjacentHTML('beforeend', `<label><input type="checkbox" id="tg-${s.key}" checked><span class="swatch" data-c="${s.color}"></span>${s.label}</label>`);
-    document.getElementById('tg-' + s.key).addEventListener('change', e => lines[s.key].applyOptions({ visible: e.target.checked }));
+    lines[s.key] = sideChart[s.key].addLineSeries({ lineWidth: 2, priceLineVisible: false, crosshairMarkerRadius: 4 });
   }
   changeSeries = changeChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
   nikkeiLine = nikkeiChart.addLineSeries({ lineWidth: 1.5, priceLineVisible: false, crosshairMarkerRadius: 4 });
   applyTheme();
 
-  const all = [balanceChart, changeChart, nikkeiChart];
+  const all = [buyChart, sellChart, changeChart, nikkeiChart];
   syncTimeScales(all);
-  const targets = [[balanceChart, () => lines.buy, r => r[MODES[mode].buy] * MODES[mode].scale], [changeChart, () => changeSeries, r => r[MODES[mode].buy + '_chg'] * MODES[mode].scale], [nikkeiChart, () => nikkeiLine, r => r.nikkei]];
+  const targets = [[buyChart, () => lines.buy, r => r[MODES[mode].buy] * MODES[mode].scale], [sellChart, () => lines.sell, r => r[MODES[mode].sell] == null ? null : r[MODES[mode].sell] * MODES[mode].scale], [changeChart, () => changeSeries, r => r[MODES[mode].buy + '_chg'] * MODES[mode].scale], [nikkeiChart, () => nikkeiLine, r => r.nikkei]];
   for (const [src] of targets) src.subscribeCrosshairMove(p => {
     showReadout(p.time);
     for (const [dst, series, value] of targets) {
@@ -155,7 +157,8 @@ function setMode(m) {
   mode = m;
   const M = MODES[m];
   document.querySelectorAll('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === m));
-  document.getElementById('balanceTitle').textContent = M.title;
+  document.getElementById('buyTitle').textContent = M.title;
+  document.getElementById('sellTitle').textContent = M.sellTitle;
   document.getElementById('changeTitle').textContent = M.change;
   view = rows.filter(r => r[M.buy] != null);
   byTime = new Map(view.map(r => [r.date, r]));
@@ -165,14 +168,16 @@ function setMode(m) {
     return v == null ? { time: r.date } : { time: r.date, value: v * M.scale, color: css(v >= 0 ? '--series-1' : '--series-2') };
   }));
   nikkeiLine.setData(view.map(r => ({ time: r.date, value: r.nikkei })));
-  balanceChart.applyOptions(chartOptions(M.digits));
+  buyChart.applyOptions(chartOptions(M.digits));
+  sellChart.applyOptions(chartOptions(M.digits));
   changeChart.applyOptions(chartOptions(M.digits));
   setRange();
   showReadout(null);
 }
 
 function applyTheme() {
-  balanceChart.applyOptions(chartOptions(MODES[mode].digits));
+  buyChart.applyOptions(chartOptions(MODES[mode].digits));
+  sellChart.applyOptions(chartOptions(MODES[mode].digits));
   changeChart.applyOptions(chartOptions(MODES[mode].digits));
   nikkeiChart.applyOptions(chartOptions(0));
   for (const s of SIDES) lines[s.key].applyOptions({ color: css(s.color) });
@@ -193,7 +198,7 @@ function showReadout(t) {
 }
 
 function setRange() {
-  const ts = balanceChart.timeScale();
+  const ts = buyChart.timeScale();
   if (!months || !view.length) { ts.fitContent(); return; }
   const last = view[view.length - 1].date;
   const d = new Date(last); d.setMonth(d.getMonth() - months);
