@@ -11,6 +11,7 @@
   - `gyaku.html` 米国債の逆イールド。長短金利差（10年−2年・10年−3カ月）に景気後退期の帯を重ねたチャート、3カ月〜30年のイールドカーブ（基準日・1年前・3年前）（日次、[FRED](https://fred.stlouisfed.org/categories/115) の DGS3MO/DGS2/DGS5/DGS10/DGS30、景気後退期は USREC）
   - `kaizan.html` 信用買い残 ÷ プライム時価総額（週次）。時価総額は [JPX 市場別時価総額](https://www.jpx.co.jp/markets/statistics-equities/misc/02.html) の月末値（2022年3月以前は東証一部）。週ごとの値は直前の月末の時価総額を日経225の値動きで伸び縮みさせた推定値で、月末の公表値で計算した点も重ねる
   - `baibai.html` 東証3市場（プライム・スタンダード・グロース）の売買代金と出来高（日次、2022年4月〜、[元ページ](https://nikkei225jp.com/data/vol.php)）。プライムは25日平均と、過去1年の上位/下位10%の色分け付き
+  - `keizai.html` 経済指標カレンダー（月ごとのカレンダー。米国の主要指標・日本の重要指標・SQ/休場日、時刻は日本時間）。予定は `scripts/build_calendar.py` に各機関の公式発表から書き写してあり、新しい予定が出たら追記して `python3 scripts/build_calendar.py` で `data/calendar.json` を作り直す
 - データ: [`data/touraku.csv`](data/touraku.csv)、[`data/sinyou.csv`](data/sinyou.csv)、[`data/saitei.csv`](data/saitei.csv)、[`data/valuation.csv`](data/valuation.csv)、[`data/us10y.csv`](data/us10y.csv)、[`data/yield.csv`](data/yield.csv)、[`data/jika.csv`](data/jika.csv)、[`data/vol.csv`](data/vol.csv)（画面用は同名の `.json`）
   - 信用残の金額は億円、株数は千株。2009年6月以降の週次データ
   - 裁定残の金額は億円（2024年10月〜）、株数は千株（2025年11月〜）
@@ -39,4 +40,5 @@ python3 scripts/fetch_us10y.py       # 米国10年債利回りを手動更新
 python3 scripts/fetch_yield.py       # 米国債利回り（逆イールド用）を手動更新
 python3 scripts/fetch_jika.py        # 東証の市場別時価総額（月末）を手動更新（要 openpyxl）
 python3 scripts/fetch_vol.py         # 東証3市場の売買代金・出来高を手動更新
+python3 scripts/build_calendar.py    # 経済指標カレンダーの予定表を作り直す
 ```

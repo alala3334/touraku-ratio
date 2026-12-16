@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>経済指標カレンダー</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+<style>
+  :root { --us: var(--series-1); --jp: #d63b3a; --mkt: var(--text-muted); }
+  .cal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cal-nav h2 { margin: 0 6px; font-size: 23px; min-width: 7.5em; text-align: center; }
+  .cal-nav button, .cal-filter button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 16px; cursor: pointer; }
+  .cal-nav button:disabled { opacity: .35; cursor: default; }
+  .cal-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .cal-filter button { border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; }
+  .cal-filter button::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .cal-filter button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+
+  .cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .55fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); margin-top: 10px; }
+  .cal .wd { font-size: 14px; color: var(--text-muted); text-align: center; padding: 4px 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-0); }
+  .cal .day { min-height: 104px; padding: 4px 4px 6px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; min-width: 0; }
+  .cal .day.out { background: var(--surface-0); cursor: default; }
+  .cal .day.past { opacity: .5; }
+  .cal .day.sel { outline: 2px solid var(--series-1); outline-offset: -2px; }
+  .cal .num { font-size: 15px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+  .cal .num.hol { color: var(--jp); }
+  .cal .day.today .num b { background: var(--series-1); color: #fff; border-radius: 99px; padding: 0 7px; }
+  .cal .ev { font-size: 13px; line-height: 1.35; margin-top: 3px; padding: 1px 4px; border-left: 3px solid var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 9%, transparent); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .cal .ev.l1 { font-weight: 700; background: color-mix(in srgb, var(--c) 20%, transparent); }
+  .cal .ev .t { color: var(--text-muted); font-weight: 500; margin-right: 3px; font-variant-numeric: tabular-nums; }
+  .cal .dots { display: none; }
+  .us { --c: var(--us); } .jp { --c: var(--jp); } .mkt { --c: var(--mkt); }
+
+  .agenda h3 { font-size: 17px; margin: 14px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--grid); display: flex; gap: 8px; align-items: baseline; }
+  .agenda h3 .rel { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .agenda h3.hol { color: var(--jp); }
+  .agenda .past { opacity: .5; }
+  .agenda .sel h3 { color: var(--series-1); }
+  .agenda .row { display: grid; grid-template-columns: 4.2em 1fr; gap: 0 10px; padding: 5px 0 5px 10px; border-left: 4px solid var(--c); margin: 4px 0; }
+  .agenda .row .t { color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 16px; }
+  .agenda .row .name { font-size: 17px; }
+  .agenda .row.l1 .name { font-weight: 700; }
+  .agenda .row .name .star { color: #e0a100; margin-right: 2px; }
+  .agenda .row .sub { grid-column: 2; font-size: 14px; color: var(--text-muted); }
+  .agenda .empty { color: var(--text-muted); padding: 10px 0; }
+
+  .upnext { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+  .upnext .box { background: var(--surface-1); border: 1px solid var(--border); border-left: 5px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+  .upnext .lab { font-size: 14px; color: var(--text-muted); }
+  .upnext .ttl { font-size: 19px; font-weight: 700; line-height: 1.35; margin: 2px 0; }
+  .upnext .when { font-size: 15px; color: var(--text-secondary); }
+  .upnext .when b { color: var(--text-primary); }
+  .upnext .box.first .ttl { font-size: 22px; }
+
+  @media (max-width: 600px) {
+    .upnext { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .upnext .box { padding: 8px 10px; }
+    .upnext .ttl, .upnext .box.first .ttl { font-size: 17px; }
+    .cal-nav h2 { font-size: 20px; min-width: 6.5em; }
+    .cal-filter { margin-left: 0; }
+    .cal { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal .day { min-height: 58px; padding: 3px 2px; }
+    .cal .num { justify-content: center; font-size: 15px; }
+    .cal .ev { display: none; }
+    .cal .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 4px; }
+    .cal .dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--c); }
+    .cal .dots i.l1 { width: 12px; height: 12px; outline: 2px solid color-mix(in srgb, var(--c) 35%, transparent); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="tabs"><a href="./">騰落レシオ</a><a href="sinyou.html">信用残</a><a href="saitei.html">裁定残</a><a href="per.html">PER</a><a href="pbr.html">PBR</a><a href="kokusai.html">国債金利</a><a href="kairi.html">乖離率</a><a href="gyaku.html">逆イールド</a><a href="kaizan.html">買残比率</a><a href="baibai.html">売買代金</a><a href="keizai.html" aria-current="page">経済指標</a></nav>
+  <header>
+    <h1>経済指標カレンダー</h1>
+    <p>米国・日本の主な経済指標と、SQ・休場日などの予定 · 時刻はすべて日本時間 · 出典 各機関の公式発表（下に記載） · 更新 <span id="updated">-</span></p>
+  </header>
+
+  <section class="upnext" id="upnext" aria-label="次の重要イベント"></section>
+  <p id="error"></p>
+
+  <section class="card">
+    <div class="controls">
+      <div class="cal-nav">
+        <button id="prev" aria-label="前の月">‹ 前月</button>
+        <h2 id="month">-</h2>
+        <button id="next" aria-label="次の月">次月 ›</button>
+        <button id="thisMonth">今月</button>
+      </div>
+      <div class="cal-filter" role="group" aria-label="表示する予定">
+        <button class="us" data-cat="us" aria-pressed="true">米国</button>
+        <button class="jp" data-cat="jp" aria-pressed="true">日本</button>
+        <button class="mkt" data-cat="mkt" aria-pressed="true">市場（SQ・休場）</button>
+      </div>
+    </div>
+    <div class="cal" id="cal"></div>
+    <p class="note">太字（★）は特に相場が動きやすい予定です。日付のマスを押すと、下の一覧のその日に移動します。米国の指標は日本時間に直しているので、夜遅く（22:30 など）や翌日の早朝（FOMC の 4:00 など）になります。米国が夏時間の時期（3月〜11月）は1時間早くなります。</p>
+  </section>
+
+  <section class="card agenda">
+    <div class="row-head"><h2 id="agendaTitle">この月の予定</h2></div>
+    <div id="agenda"></div>
+  </section>
+
+  <section class="card">
+    <h2>予定について</h2>
+    <p class="note" id="sourceNote">予定は各機関の公式発表をもとにしていて、変更されることがあります。
+      米国: <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">FRB（FOMC）</a>、
+      <a href="https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf" target="_blank" rel="noopener">米行政管理予算局（雇用統計・CPI・PPI・小売売上高・GDP・PCE）</a>、
+      <a href="https://www.bea.gov/news/schedule/next-year" target="_blank" rel="noopener">BEA</a>、
+      <a href="https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/" target="_blank" rel="noopener">ISM</a>、
+      <a href="https://www.nyse.com/markets/hours-calendars" target="_blank" rel="noopener">NYSE（休場日）</a>。
+      日本: <a href="https://www.boj.or.jp/mopo/mpmsche_minu/index.htm" target="_blank" rel="noopener">日銀（金融政策決定会合）</a>、
+      <a href="https://www.boj.or.jp/statistics/outline/index.htm" target="_blank" rel="noopener">日銀（短観）</a>、
+      <a href="https://www.e-stat.go.jp/release-calendar/statistics/00200573" target="_blank" rel="noopener">総務省（CPI）</a>、
+      <a href="https://www.esri.cao.go.jp/jp/sna/kouhyou/kouhyou_top.html" target="_blank" rel="noopener">内閣府（GDP）</a>、
+      <a href="https://www.jpx.co.jp/corporate/about-jpx/calendar/index.html" target="_blank" rel="noopener">JPX（休場日）</a>。
+      FOMC 議事録は会合の3週間後、SQ は毎月第2金曜（休場日なら前の営業日）として計算しています。
+      日本の CPI・GDP・短観は、まだ発表されていない先の予定は載っていません（発表され次第追加します）。</p>
+  </section>
+</main>
+
+<script src="assets/common.js?v=10"></script>
+<script>
+const WD = ['月', '火', '水', '木', '金', '土', '日'];
+const WD_JS = ['日', '月', '火', '水', '木', '金', '土'];
+const CAT_NAME = { us: '米国', jp: '日本', mkt: '市場' };
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 日本時間の「今日」
+const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
+
+let events = [], byDate = new Map(), range, cur, selected = null;
+const shown = { us: true, jp: true, mkt: true };
+
+const visible = d => (byDate.get(d) || []).filter(e => shown[e.cat]);
+const isHoliday = d => (byDate.get(d) || []).some(e => e.title === '東証 休場');
+const daysUntil = d => Math.round((new Date(d + 'T00:00:00') - new Date(todayIso + 'T00:00:00')) / 864e5);
+const relText = n => n === 0 ? '今日' : n === 1 ? '明日' : n > 0 ? `あと${n}日` : '';
+const fmtDay = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth() + 1}/${x.getDate()}（${WD_JS[x.getDay()]}）`; };
+
+function renderUpnext() {
+  // これから来る特に重要な予定を4つ
+  const next = events.filter(e => e.level === 1 && e.date >= todayIso).slice(0, 4);
+  document.getElementById('upnext').innerHTML = next.map((e, i) => `
+    <div class="box ${e.cat}${i === 0 ? ' first' : ''}"><div class="lab">${i === 0 ? '次の重要イベント' : 'その次'}</div>
+      <div class="ttl">${esc(e.title)}</div>
+      <div class="when">${fmtDay(e.date)} ${esc(e.time)} · <b>${relText(daysUntil(e.date))}</b></div></div>`).join('');
+}
+
+function renderCalendar() {
+  const y = cur.getFullYear(), m = cur.getMonth();
+  document.getElementById('month').textContent = `${y}年${m + 1}月`;
+  const first = new Date(y, m, 1);
+  const start = new Date(y, m, 1 - ((first.getDay() + 6) % 7)); // 月曜始まり
+  const last = new Date(y, m + 1, 0);
+  const end = new Date(y, m + 1, 0 + (7 - ((last.getDay() + 6) % 7) - 1));
+  let html = WD.map(w => `<div class="wd">${w}</div>`).join('');
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const ds = iso(d), inMonth = d.getMonth() === m;
+    if (!inMonth) { html += '<div class="day out"></div>'; continue; }
+    const evs = visible(ds);
+    const hol = d.getDay() === 0 || isHoliday(ds);
+    const cls = ['day', ds < todayIso ? 'past' : '', ds === todayIso ? 'today' : '', ds === selected ? 'sel' : ''].join(' ');
+    html += `<div class="${cls}" data-d="${ds}"><div class="num${hol ? ' hol' : ''}"><b>${d.getDate()}</b></div>`
+      + evs.map(e => `<div class="ev ${e.cat} l${e.level}" title="${esc(e.title + (e.note ? '：' + e.note : ''))}">${e.time ? `<span class="t">${esc(e.time)}</span>` : ''}${esc(e.title)}</div>`).join('')
+      + `<div class="dots">${evs.map(e => `<i class="${e.cat} l${e.level}"></i>`).join('')}</div></div>`;
+  }
+  const cal = document.getElementById('cal');
+  cal.innerHTML = html;
+  const ym = y * 12 + m;
+  document.getElementById('prev').disabled = ym <= range[0].getFullYear() * 12 + range[0].getMonth();
+  document.getElementById('next').disabled = ym >= range[1].getFullYear() * 12 + range[1].getMonth();
+}
+
+function renderAgenda() {
+  const y = cur.getFullYear(), m = cur.getMonth();
+  document.getElementById('agendaTitle').textContent = `${m + 1}月の予定`;
+  const prefix = `${y}-${pad(m + 1)}-`;
+  const days = [...byDate.keys()].filter(d => d.startsWith(prefix) && visible(d).length).sort();
+  document.getElementById('agenda').innerHTML = days.length ? days.map(d => {
+    const n = daysUntil(d);
+    return `<div id="d-${d}" class="${d < todayIso ? 'past' : ''}${d === selected ? ' sel' : ''}">
+      <h3 class="${isHoliday(d) || new Date(d + 'T00:00:00').getDay() === 0 ? 'hol' : ''}">${fmtDay(d)}<span class="rel">${relText(n)}</span></h3>`
+      + visible(d).map(e => `<div class="row ${e.cat} l${e.level}"><span class="t">${esc(e.time || '—')}</span>
+          <span class="name">${e.level === 1 ? '<span class="star">★</span>' : ''}${esc(e.title)}</span>
+          ${e.note ? `<span class="sub">${esc(e.note)}</span>` : ''}</div>`).join('') + '</div>';
+  }).join('') : '<p class="empty">表示する予定はありません。</p>';
+}
+
+function render() { renderCalendar(); renderAgenda(); }
+
+function goMonth(delta) {
+  cur = new Date(cur.getFullYear(), cur.getMonth() + delta, 1);
+  cur = new Date(Math.min(Math.max(cur, new Date(range[0].getFullYear(), range[0].getMonth(), 1)), new Date(range[1].getFullYear(), range[1].getMonth(), 1)));
+  selected = null;
+  render();
+}
+
+async function main() {
+  const json = await (await fetch('data/calendar.json', { cache: 'no-cache' })).json();
+  events = json.events;
+  for (const e of events) { if (!byDate.has(e.date)) byDate.set(e.date, []); byDate.get(e.date).push(e); }
+  range = json.range.map(d => new Date(d + 'T00:00:00'));
+  document.getElementById('updated').textContent = json.updated.replace('T', ' ');
+  const t = new Date(todayIso + 'T00:00:00');
+  cur = new Date(Math.min(Math.max(t, range[0]), range[1]));
+  cur = new Date(cur.getFullYear(), cur.getMonth(), 1);
+
+  document.getElementById('prev').onclick = () => goMonth(-1);
+  document.getElementById('next').onclick = () => goMonth(1);
+  document.getElementById('thisMonth').onclick = () => { cur = new Date(t.getFullYear(), t.getMonth(), 1); goMonth(0); };
+  document.querySelectorAll('.cal-filter button').forEach(b => b.onclick = () => {
+    shown[b.dataset.cat] = !shown[b.dataset.cat];
+    b.setAttribute('aria-pressed', shown[b.dataset.cat]);
+    render();
+  });
+  document.getElementById('cal').onclick = ev => {
+    const day = ev.target.closest('.day[data-d]');
+    if (!day) return;
+    selected = day.dataset.d;
+    render();
+    const target = document.getElementById('d-' + selected);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  renderUpnext();
+  render();
+}
+main().catch(err => { document.getElementById('error').textContent = '読み込みに失敗しました: ' + err.message; });
+</script>
+<script src="assets/notes-config.js?v=2"></script>
+<script src="assets/notes-button.js?v=5"></script>
+</body>
+</html>
