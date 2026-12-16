@@ -54,11 +54,11 @@ renderValuationPage({
   basisToggle: true,
   state: (r, b) => perState(per(r, b), b),
   charts: [
-    { id: 'perChart', title: 'PER（倍）<span class="basis-name"></span>', note: '点線: 16 / 14 倍（加重平均での目安）', height: 280, digits: 2,
+    { id: 'perChart', title: 'PER（倍）<span class="basis-name"></span>', note: '点線: 16 / 14 倍（加重平均での目安）', height: 400, digits: 2,
       lines: [{ label: 'PER', unit: '倍', color: '--series-1', width: 2, value: per }], refs: [{ v: 16, color: '--hot' }, { v: 14, color: '--cold' }] },
-    { id: 'epsChart', title: 'EPS（円）= 日経225 ÷ PER<span class="basis-name"></span>', height: 160, digits: 0,
+    { id: 'epsChart', title: 'EPS（円）= 日経225 ÷ PER<span class="basis-name"></span>', height: 230, digits: 0,
       lines: [{ label: 'EPS', unit: '円', color: '--series-3', value: eps }] },
-    { id: 'nikkeiChart', title: '日経225 終値', height: 160, digits: 0,
+    { id: 'nikkeiChart', title: '日経225 終値', height: 230, digits: 0,
       lines: [{ label: '日経', color: '--nikkei', value: r => r.nikkei }] },
   ],
   tiles: (last, prev, b, tile) => {

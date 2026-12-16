@@ -1,0 +1,38 @@
+name: 経済指標を記録
+
+# 米国の指標は日本時間の夜（22:30 など）、日本の指標は朝（8:30・8:50）に出るので、
+# 毎朝 7:10 と平日 9:20 にも取り直して、カレンダーの「結果」をなるべく早く出す。
+on:
+  schedule:
+    - cron: "10 22 * * *"
+    - cron: "20 0 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 経済指標（CPI・雇用統計など）の推移を取得
+        run: python scripts/fetch_indicators.py
+      - name: 変更があればコミット
+        run: |
+          if git diff --quiet -- data/indicators.json; then
+            echo "新しいデータなし"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/indicators.json
+          git commit -m "data: $(TZ=Asia/Tokyo date '+%F %H:%M') の経済指標を記録"
+          git pull --rebase
+          git push

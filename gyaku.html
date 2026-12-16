@@ -6,7 +6,7 @@
 <title>米国債 逆イールド</title>
 <link rel="stylesheet" href="assets/style.css?v=15">
 <style>
-#curve { width: 100%; height: 260px; display: block; }
+#curve { width: 100%; height: 340px; display: block; }
 #curve text { font-size: 14px; fill: var(--text-secondary); }
 .curve-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--text-secondary); margin: 2px 0 4px; }
 .curve-legend b { color: var(--text-primary); font-weight: 600; }
@@ -32,9 +32,9 @@
     </div>
     <div class="readout" id="readout"></div>
     <div class="chart-title">長短金利差（%）<span class="toggles" style="display:inline-flex;margin-left:10px;font-weight:400"><span><span class="swatch" data-c="--series-1"></span> 10年 − 2年</span><span><span class="swatch" data-c="--series-2"></span> 10年 − 3カ月</span><span><span class="rec-chip" data-bg="--rec"></span> 米国の景気後退期</span></span><span class="note"> 点線: 0%（下回ると逆イールド）</span></div>
-    <div id="spreadChart" style="height:300px"></div>
+    <div id="spreadChart" style="height:420px"></div>
     <div class="chart-title">米国債利回り（%）<span class="toggles" style="display:inline-flex;margin-left:10px;font-weight:400"><span><span class="swatch" data-c="--series-4"></span> 3カ月</span><span><span class="swatch" data-c="--series-2"></span> 2年</span><span><span class="swatch" data-c="--series-1"></span> 10年</span></span></div>
-    <div id="yieldChart" style="height:200px"></div>
+    <div id="yieldChart" style="height:280px"></div>
     <p class="note">ふつうは期間の長い国債ほど利回りが高く、長短金利差はプラスです。短期の利回りが長期を上回ってマイナスになった状態が「逆イールド」で、米国ではそのあと1〜2年ほどで景気後退が来ることが多く、景気後退のサインとされます。逆イールドが解消してプラスに戻る前後に景気後退が始まった例が多く、解消したあとも注意が必要とされます。10年−3カ月は、米国の中央銀行（FRB）の研究で景気後退の予測に使われる組み合わせです。グレーの帯は全米経済研究所（NBER）が判定した景気後退期で、判定が出るまで数カ月〜1年ほど遅れます。データは1〜2営業日遅れて反映されます。</p>
   </section>
 

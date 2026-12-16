@@ -53,11 +53,11 @@ renderValuationPage({
   basisToggle: true,
   state: (r, b) => pbrState(pbr(r, b), b),
   charts: [
-    { id: 'pbrChart', title: 'PBR（倍）<span class="basis-name"></span>', note: '点線: 1倍（解散価値、加重平均での目安）', height: 280, digits: 2,
+    { id: 'pbrChart', title: 'PBR（倍）<span class="basis-name"></span>', note: '点線: 1倍（解散価値、加重平均での目安）', height: 400, digits: 2,
       lines: [{ label: 'PBR', unit: '倍', color: '--series-1', width: 2, value: pbr }], refs: [{ v: 1, color: '--cold' }] },
-    { id: 'bpsChart', title: 'BPS（円）= 日経225 ÷ PBR<span class="basis-name"></span>', height: 160, digits: 0,
+    { id: 'bpsChart', title: 'BPS（円）= 日経225 ÷ PBR<span class="basis-name"></span>', height: 230, digits: 0,
       lines: [{ label: 'BPS', unit: '円', color: '--series-3', value: bps }] },
-    { id: 'nikkeiChart', title: '日経225 終値', height: 160, digits: 0,
+    { id: 'nikkeiChart', title: '日経225 終値', height: 230, digits: 0,
       lines: [{ label: '日経', color: '--nikkei', value: r => r.nikkei }] },
   ],
   tiles: (last, prev, b, tile) => {

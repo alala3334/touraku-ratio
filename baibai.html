@@ -106,15 +106,15 @@ function renderTable() {
 }
 
 const CHARTS = [
-  { id: 'primeChart', title: 'プライム 売買代金（兆円）', height: 300, digits: 1,
+  { id: 'primeChart', title: 'プライム 売買代金（兆円）', height: 420, digits: 1,
     legend: [['--series-1', '売買代金'], ['--series-2', '25日平均']],
     lines: [{ label: 'プライム', unit: '兆円', color: '--series-1', hist: true, value: r => cho(r.prime_value), d: 2 },
             { label: '25日平均', unit: '兆円', color: '--series-2', width: 2, value: r => cho(r.ma), d: 2 }] },
-  { id: 'subChart', title: 'スタンダード・グロース 売買代金（億円）', height: 170, digits: 0,
+  { id: 'subChart', title: 'スタンダード・グロース 売買代金（億円）', height: 240, digits: 0,
     legend: [['--series-3', 'スタンダード'], ['--series-4', 'グロース']],
     lines: [{ label: 'スタンダード', unit: '億円', color: '--series-3', value: r => r.std_value, d: 0 },
             { label: 'グロース', unit: '億円', color: '--series-4', value: r => r.growth_value, d: 0 }] },
-  { id: 'nikkeiChart', title: '日経225 終値', height: 170, digits: 0,
+  { id: 'nikkeiChart', title: '日経225 終値', height: 240, digits: 0,
     lines: [{ label: '日経', color: '--nikkei', value: r => r.nikkei, d: 0 }] },
 ];
 

@@ -40,9 +40,11 @@ jobs:
         run: python scripts/fetch_jika.py
       - name: 東証3市場の売買代金・出来高を取得
         run: python scripts/fetch_vol.py
+      - name: 経済指標（CPI・雇用統計など）の推移を取得
+        run: python scripts/fetch_indicators.py
       - name: 変更があればコミット
         run: |
-          if git diff --quiet -- data/*.csv; then
+          if git diff --quiet -- data/*.csv data/indicators.json; then
             echo "新しいデータなし"; exit 0
           fi
           git config user.name "github-actions[bot]"

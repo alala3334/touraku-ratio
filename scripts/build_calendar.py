@@ -12,7 +12,7 @@
   2026年12月分は FRED のリリースカレンダー https://fred.stlouisfed.org/releases/calendar
 - ISM: https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/
 - 日銀会合: https://www.boj.or.jp/mopo/mpmsche_minu/index.htm
-- 短観: 日銀「統計データの公表・掲載予定」 https://www.boj.or.jp/statistics/outline/index.htm
+- 短観・企業物価指数: 日銀「統計データの公表・掲載予定」 https://www.boj.or.jp/statistics/outline/index.htm
 - 全国CPI: e-Stat https://www.e-stat.go.jp/release-calendar/statistics/00200573
 - GDP速報: 内閣府 https://www.esri.cao.go.jp/jp/sna/kouhyou/kouhyou_top.html
 - 東証休場日: https://www.jpx.co.jp/corporate/about-jpx/calendar/index.html
@@ -32,20 +32,35 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'calendar.json')
 events = []
 
 
-def add(date, time, title, cat, level=2, note=''):
+def add(date, time, title, cat, level=2, note='', ind=None, period=None):
     """date: 日本時間の日付、time: 'HH:MM'（日本時間）・'昼ごろ'・''（時刻なし）、level: 1=最重要 2=重要 3=参考"""
-    events.append({'date': date.isoformat(), 'time': time, 'title': title, 'cat': cat, 'level': level, 'note': note})
+    e = {'date': date.isoformat(), 'time': time, 'title': title, 'cat': cat, 'level': level, 'note': note}
+    if ind:  # 画面で「結果・前回・過去の推移」を出すための指標の種類と、その発表が何月分（何期分）か
+        e['ind'] = ind
+        if period:
+            e['period'] = period
+    events.append(e)
 
 
-def us(y, m, d, hhmm, title, level=2, note=''):
+def us(y, m, d, hhmm, title, level=2, note='', **kw):
     """米東部時間で書いた予定を日本時間に直して追加する"""
     h, mi = map(int, hhmm.split(':'))
     t = dt.datetime(y, m, d, h, mi, tzinfo=ET).astimezone(JST)
-    add(t.date(), t.strftime('%H:%M'), title, 'us', level, note)
+    add(t.date(), t.strftime('%H:%M'), title, 'us', level, note, **kw)
 
 
-def jp(y, m, d, hhmm, title, level=2, note=''):
-    add(dt.date(y, m, d), hhmm, title, 'jp', level, note)
+def jp(y, m, d, hhmm, title, level=2, note='', **kw):
+    add(dt.date(y, m, d), hhmm, title, 'jp', level, note, **kw)
+
+
+def prev_month(y, m):
+    """発表月の前月（'YYYY-MM'）。月次の指標は前月分が発表される"""
+    return f'{y - 1}-12' if m == 1 else f'{y}-{m - 1:02d}'
+
+
+def quarter(note):
+    """'7-9月期' と発表日から 'YYYY-Qn' を作る（10-12月期の発表は翌年になる）"""
+    return {'1-3': 'Q1', '4-6': 'Q2', '7-9': 'Q3', '10-12': 'Q4'}[note.replace('月期', '')]
 
 
 def monthly(year, days, months=range(1, 13)):
@@ -61,23 +76,23 @@ FOMC = [((2026, 12, 8), (2026, 12, 9), True),
         ((2027, 10, 26), (2027, 10, 27), False), ((2027, 11, 16), (2027, 11, 17), True)]
 for d1, d2, sep in FOMC:
     a, b = dt.date(*d1), dt.date(*d2)
-    us(*d2, '14:00', 'FOMC 政策金利発表', 1,
+    us(*d2, '14:00', 'FOMC 政策金利発表', 1, ind='us_fomc', period=b.isoformat(), note=
        f'会合 {a.month}/{a.day}〜{b.month}/{b.day}（米国時間）。30分後から議長会見' + ('。経済見通し（ドットチャート）あり' if sep else ''))
     mins = b + dt.timedelta(days=21)
-    us(mins.year, mins.month, mins.day, '14:00', 'FOMC 議事録', 3, f'{b.month}/{b.day} の会合の議事録')
+    us(mins.year, mins.month, mins.day, '14:00', 'FOMC 議事録', 3, f'{b.month}/{b.day} の会合の議事録', ind='us_minutes')
 
 # 雇用統計（前月分）
 for y, m, d in [(2026, 12, 4)] + monthly(2027, [8, 5, 5, 2, 7, 4, 2, 6, 3, 8, 5, 3]):
-    us(y, m, d, '8:30', '米 雇用統計', 1, '非農業部門雇用者数・失業率・平均時給')
+    us(y, m, d, '8:30', '米 雇用統計', 1, '非農業部門雇用者数・失業率・平均時給', ind='us_jobs', period=prev_month(y, m))
 # CPI
 for y, m, d in [(2026, 12, 10)] + monthly(2027, [13, 11, 10, 13, 12, 10, 14, 11, 14, 14, 10, 10]):
-    us(y, m, d, '8:30', '米 CPI（消費者物価指数）', 1)
+    us(y, m, d, '8:30', '米 CPI（消費者物価指数）', 1, ind='us_cpi', period=prev_month(y, m))
 # PPI
 for y, m, d in [(2026, 12, 15)] + monthly(2027, [14, 12, 12, 14, 13, 11, 15, 10, 10, 15, 12, 15]):
-    us(y, m, d, '8:30', '米 PPI（生産者物価指数）', 2)
+    us(y, m, d, '8:30', '米 PPI（生産者物価指数）', 2, ind='us_ppi', period=prev_month(y, m))
 # 小売売上高
 for y, m, d in [(2026, 12, 16)] + monthly(2027, [15, 17, 16, 16, 14, 16, 16, 16, 16, 15, 16, 15]):
-    us(y, m, d, '8:30', '米 小売売上高', 2)
+    us(y, m, d, '8:30', '米 小売売上高', 2, ind='us_retail', period=prev_month(y, m))
 # GDP（BEA の予定表で速報・改定・確報を確認）
 GDP = [((2026, 12, 23), '確報', '7-9月期'),
        ((2027, 1, 28), '速報', '10-12月期'), ((2027, 2, 25), '改定値', '10-12月期'), ((2027, 3, 31), '確報', '10-12月期'),
@@ -85,17 +100,18 @@ GDP = [((2026, 12, 23), '確報', '7-9月期'),
        ((2027, 7, 29), '速報', '4-6月期'), ((2027, 8, 25), '改定値', '4-6月期'), ((2027, 9, 30), '確報', '4-6月期'),
        ((2027, 10, 28), '速報', '7-9月期'), ((2027, 11, 24), '改定値', '7-9月期'), ((2027, 12, 22), '確報', '7-9月期')]
 for (y, m, d), kind, q in GDP:
-    us(y, m, d, '8:30', f'米 GDP（{kind}）', 1 if kind == '速報' else 2, q)
+    py = y - 1 if q == '10-12月期' else y
+    us(y, m, d, '8:30', f'米 GDP（{kind}）', 1 if kind == '速報' else 2, q, ind='us_gdp', period=f'{py}-{quarter(q)}')
 # PCE（個人所得・個人消費支出。FRB が重視する物価指標）
 for y, m, d in [(2026, 12, 23)] + monthly(2027, [28, 25, 31, 29, 27, 25, 29, 25, 30, 28, 24, 22]):
-    us(y, m, d, '8:30', '米 PCE物価指数', 2, '個人所得・個人消費支出と同時に発表')
+    us(y, m, d, '8:30', '米 PCE物価指数', 2, '個人所得・個人消費支出と同時に発表', ind='us_pce', period=prev_month(y, m))
 # ISM 景況感（製造業・非製造業）
 ISM_M = [(1, 5), (2, 1), (3, 1), (4, 1), (5, 3), (6, 1), (7, 1), (8, 2), (9, 1), (10, 1), (11, 1), (12, 1)]
 ISM_S = [(1, 7), (2, 3), (3, 3), (4, 5), (5, 5), (6, 3), (7, 6), (8, 4), (9, 3), (10, 5), (11, 3), (12, 3)]
 for m, d in ISM_M:
-    us(2027, m, d, '10:00', '米 ISM製造業景況指数', 2)
+    us(2027, m, d, '10:00', '米 ISM製造業景況指数', 2, ind='us_ism')
 for m, d in ISM_S:
-    us(2027, m, d, '10:00', '米 ISM非製造業景況指数', 2)
+    us(2027, m, d, '10:00', '米 ISM非製造業景況指数', 2, ind='us_ism')
 
 # ---------------- 日本 ----------------
 # 日銀 金融政策決定会合（2日目の昼ごろ結果、15:30 から総裁会見）。1・4・7・10月は展望レポートあり
@@ -106,19 +122,23 @@ BOJ = [((2026, 12, 17), (2026, 12, 18)),
 for d1, d2 in BOJ:
     a, b = dt.date(*d1), dt.date(*d2)
     outlook = b.month in (1, 4, 7, 10)
-    jp(*d2, '昼ごろ', '日銀 金融政策決定会合 結果', 1,
+    jp(*d2, '昼ごろ', '日銀 金融政策決定会合 結果', 1, ind='jp_boj', note=
        f'会合 {a.month}/{a.day}〜{b.month}/{b.day}。結果は昼ごろ（時刻は決まっていない）、15:30 から総裁会見'
        + ('。展望レポートあり' if outlook else ''))
 # 全国CPI
 for y, m, d in [(2026, 12, 18), (2027, 1, 22), (2027, 2, 19), (2027, 3, 19)]:
-    jp(y, m, d, '08:30', '日本 全国CPI', 2)
+    jp(y, m, d, '08:30', '日本 全国CPI', 2, ind='jp_cpi', period=prev_month(y, m))
 # GDP速報
 for (y, m, d), kind, q in [((2027, 2, 15), '1次速報', '10-12月期'), ((2027, 3, 9), '2次速報', '10-12月期'),
                            ((2027, 6, 8), '2次速報', '1-3月期')]:
-    jp(y, m, d, '08:50', f'日本 GDP（{kind}）', 2, q)
+    py = y - 1 if q == '10-12月期' else y
+    jp(y, m, d, '08:50', f'日本 GDP（{kind}）', 2, q, ind='jp_gdp', period=f'{py}-{quarter(q)}')
 # 日銀短観
 for (y, m, d), q in [((2026, 12, 14), '12月調査'), ((2027, 4, 1), '3月調査')]:
-    jp(y, m, d, '08:50', '日銀短観', 2, q)
+    jp(y, m, d, '08:50', '日銀短観', 2, q, ind='jp_tankan')
+# 企業物価指数（日本の PPI。前月分）。日銀「統計データの公表・掲載予定」より
+for y, m, d in [(2026, 12, 10), (2027, 1, 14), (2027, 2, 10), (2027, 3, 10), (2027, 4, 12), (2027, 5, 17), (2027, 6, 10)]:
+    jp(y, m, d, '08:50', '日本 企業物価指数（PPI）', 2, '国内企業物価指数。企業どうしで取引するモノの値段', ind='jp_ppi', period=prev_month(y, m))
 
 # ---------------- 市場 ----------------
 TSE_HOLIDAYS = {  # 東証の休場日（土日以外）
