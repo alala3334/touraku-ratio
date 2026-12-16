@@ -52,7 +52,43 @@
   .upnext .when b { color: var(--text-primary); }
   .upnext .box.first .ttl { font-size: 22px; }
 
+  .ev, .agenda .row, .upnext .box { cursor: pointer; }
+  .agenda .row:hover, .upnext .box:hover { background: color-mix(in srgb, var(--c) 7%, transparent); }
+  .agenda .row .go { grid-column: 2; font-size: 14px; color: var(--series-1); }
+
+  dialog.detail { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); }
+  dialog.detail::backdrop { background: rgba(0,0,0,.45); }
+  .detail .head { position: sticky; top: 0; background: var(--surface-1); padding: 14px 16px 10px; border-bottom: 1px solid var(--grid); border-left: 6px solid var(--c); display: flex; gap: 10px; align-items: flex-start; z-index: 2; }
+  .detail .head h2 { margin: 0; font-size: 21px; line-height: 1.35; }
+  .detail .head .when { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+  .detail .close { margin-left: auto; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); border-radius: 99px; width: 38px; height: 38px; font-size: 20px; cursor: pointer; flex: none; }
+  .detail .body { padding: 12px 16px 18px; }
+  .detail .memo { font-size: 15px; color: var(--text-muted); margin: 0 0 10px; }
+  .detail table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .detail th, .detail td { padding: 8px 6px; border-bottom: 1px solid var(--grid); text-align: right; vertical-align: top; }
+  .detail th { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+  .detail th:first-child, .detail td:first-child { text-align: left; }
+  .detail td.item { font-size: 16px; }
+  .detail td .v { font-size: 20px; font-weight: 700; }
+  .detail td .p { display: block; font-size: 13px; color: var(--text-muted); font-weight: 400; }
+  .detail td.yet { color: var(--text-muted); font-size: 15px; }
+  .detail td.fc { text-align: center; vertical-align: middle; font-size: 15px; }
+  .detail td.fc a { color: var(--series-1); font-weight: 600; }
+  .detail .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .detail .actions button, .detail .actions a { border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary); border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 16px; cursor: pointer; text-decoration: none; }
+  .detail .actions .primary { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
+  .detail .hist { margin-top: 10px; }
+  .detail .hist h3 { font-size: 16px; margin: 12px 0 2px; }
+  .detail .hist .chart { height: 240px; }
+  .detail .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--text-secondary); }
+  .detail .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .detail .small { font-size: 13px; color: var(--text-muted); margin-top: 10px; }
+
   @media (max-width: 600px) {
+    dialog.detail { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    .detail td .v { font-size: 18px; }
+    .detail th, .detail td { padding: 7px 4px; }
+    .detail .hist .chart { height: 210px; }
     .upnext { grid-template-columns: 1fr 1fr; gap: 8px; }
     .upnext .box { padding: 8px 10px; }
     .upnext .ttl, .upnext .box.first .ttl { font-size: 17px; }
@@ -94,7 +130,7 @@
       </div>
     </div>
     <div class="cal" id="cal"></div>
-    <p class="note">太字（★）は特に相場が動きやすい予定です。日付のマスを押すと、下の一覧のその日に移動します。米国の指標は日本時間に直しているので、夜遅く（22:30 など）や翌日の早朝（FOMC の 4:00 など）になります。米国が夏時間の時期（3月〜11月）は1時間早くなります。</p>
+    <p class="note">太字（★）は特に相場が動きやすい予定です。予定を押すと、結果・予想・前回と過去の推移が見られます。日付のマスを押すと、下の一覧のその日に移動します。米国の指標は日本時間に直しているので、夜遅く（22:30 など）や翌日の早朝（FOMC の 4:00 など）になります。米国が夏時間の時期（3月〜11月）は1時間早くなります。</p>
   </section>
 
   <section class="card agenda">
@@ -120,6 +156,9 @@
   </section>
 </main>
 
+<dialog class="detail" id="detail" aria-labelledby="detailTitle"></dialog>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="assets/common.js?v=10"></script>
 <script>
 const WD = ['月', '火', '水', '木', '金', '土', '日'];
@@ -144,7 +183,7 @@ function renderUpnext() {
   // これから来る特に重要な予定を4つ
   const next = events.filter(e => e.level === 1 && e.date >= todayIso).slice(0, 4);
   document.getElementById('upnext').innerHTML = next.map((e, i) => `
-    <div class="box ${e.cat}${i === 0 ? ' first' : ''}"><div class="lab">${i === 0 ? '次の重要イベント' : 'その次'}</div>
+    <div class="box ${e.cat}${i === 0 ? ' first' : ''}" data-i="${e.i}" role="button" tabindex="0"><div class="lab">${i === 0 ? '次の重要イベント' : 'その次'}</div>
       <div class="ttl">${esc(e.title)}</div>
       <div class="when">${fmtDay(e.date)} ${esc(e.time)} · <b>${relText(daysUntil(e.date))}</b></div></div>`).join('');
 }
@@ -164,7 +203,7 @@ function renderCalendar() {
     const hol = d.getDay() === 0 || isHoliday(ds);
     const cls = ['day', ds < todayIso ? 'past' : '', ds === todayIso ? 'today' : '', ds === selected ? 'sel' : ''].join(' ');
     html += `<div class="${cls}" data-d="${ds}"><div class="num${hol ? ' hol' : ''}"><b>${d.getDate()}</b></div>`
-      + evs.map(e => `<div class="ev ${e.cat} l${e.level}" title="${esc(e.title + (e.note ? '：' + e.note : ''))}">${e.time ? `<span class="t">${esc(e.time)}</span>` : ''}${esc(e.title)}</div>`).join('')
+      + evs.map(e => `<div class="ev ${e.cat} l${e.level}" data-i="${e.i}" title="${esc(e.title + (e.note ? '：' + e.note : ''))}">${e.time ? `<span class="t">${esc(e.time)}</span>` : ''}${esc(e.title)}</div>`).join('')
       + `<div class="dots">${evs.map(e => `<i class="${e.cat} l${e.level}"></i>`).join('')}</div></div>`;
   }
   const cal = document.getElementById('cal');
@@ -183,10 +222,165 @@ function renderAgenda() {
     const n = daysUntil(d);
     return `<div id="d-${d}" class="${d < todayIso ? 'past' : ''}${d === selected ? ' sel' : ''}">
       <h3 class="${isHoliday(d) || new Date(d + 'T00:00:00').getDay() === 0 ? 'hol' : ''}">${fmtDay(d)}<span class="rel">${relText(n)}</span></h3>`
-      + visible(d).map(e => `<div class="row ${e.cat} l${e.level}"><span class="t">${esc(e.time || '—')}</span>
+      + visible(d).map(e => `<div class="row ${e.cat} l${e.level}" data-i="${e.i}" role="button" tabindex="0"><span class="t">${esc(e.time || '—')}</span>
           <span class="name">${e.level === 1 ? '<span class="star">★</span>' : ''}${esc(e.title)}</span>
-          ${e.note ? `<span class="sub">${esc(e.note)}</span>` : ''}</div>`).join('') + '</div>';
+          ${e.note ? `<span class="sub">${esc(e.note)}</span>` : ''}
+          ${IND[e.ind] && IND[e.ind].rows ? '<span class="go">結果・前回・過去の推移 ›</span>' : ''}</div>`).join('') + '</div>';
   }).join('') : '<p class="empty">表示する予定はありません。</p>';
+}
+
+// ---------- 予定を押したときの詳しい表示（結果・予想・前回・過去の推移） ----------
+const FORECAST_URL = 'https://www.gaitame.com/markets/calendar/index.html';
+// rows: 表に出す系列、charts: 「過去の推移」のチャート（hist は棒グラフ、step は階段状）
+const IND = {
+  us_cpi: { rows: ['us_cpi_mom', 'us_cpi_yoy', 'us_core_cpi_mom', 'us_core_cpi_yoy'], charts: [{ title: 'CPI（前年比）', s: ['us_cpi_yoy', 'us_core_cpi_yoy'] }],
+    link: ['米労働統計局（BLS）', 'https://www.bls.gov/cpi/'], memo: '消費者が買うモノやサービスの値段。米国の金利を左右する一番重要な物価の指標です。コアは値動きの大きい食品とエネルギーを除いたもの。' },
+  us_ppi: { rows: ['us_ppi_mom', 'us_ppi_yoy', 'us_core_ppi_yoy'], charts: [{ title: 'PPI（前年比）', s: ['us_ppi_yoy', 'us_core_ppi_yoy'] }],
+    link: ['米労働統計局（BLS）', 'https://www.bls.gov/ppi/'], memo: '企業どうしで取引するモノやサービスの値段。消費者物価（CPI）より先に動きやすい指標です。' },
+  us_retail: { rows: ['us_retail_mom'], charts: [{ title: '小売売上高（前月比）', s: ['us_retail_mom'], hist: true }],
+    link: ['米国勢調査局', 'https://www.census.gov/retail/sales.html'], memo: 'お店やネット通販の売上の合計。米国の景気の7割を占める個人消費の勢いがわかります。' },
+  us_pce: { rows: ['us_pce_yoy', 'us_core_pce_mom', 'us_core_pce_yoy'], charts: [{ title: 'PCE物価指数（前年比）', s: ['us_pce_yoy', 'us_core_pce_yoy'] }],
+    link: ['米経済分析局（BEA）', 'https://www.bea.gov/data/personal-consumption-expenditures-price-index'], memo: 'FRB が物価の目標（2%）に使っている指標。特にコアPCEが注目されます。' },
+  us_jobs: { rows: ['us_nfp', 'us_unrate', 'us_ahe_yoy'], charts: [{ title: '非農業部門雇用者数（前月差、万人）', s: ['us_nfp'], hist: true }, { title: '失業率・平均時給（前年比）', s: ['us_unrate', 'us_ahe_yoy'] }],
+    link: ['米労働統計局（BLS）', 'https://www.bls.gov/news.release/empsit.toc.htm'], memo: '毎月の働く人の増減と失業率。相場が最も大きく動きやすい指標のひとつです。' },
+  us_gdp: { rows: ['us_gdp'], charts: [{ title: '実質GDP（前期比年率）', s: ['us_gdp'], hist: true }],
+    link: ['米経済分析局（BEA）', 'https://www.bea.gov/data/gdp/gross-domestic-product'], memo: '米国の経済全体の成長率。速報 → 改定値 → 確報 の順に3回発表されます。' },
+  us_fomc: { rows: ['us_ffr'], daily: true, charts: [{ title: '米国の政策金利（誘導目標の上限）', s: ['us_ffr'], step: true }],
+    link: ['FRB（FOMC）', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'], memo: '米国の政策金利を決める会合。結果は日本時間の早朝に発表され、30分後に議長の会見があります。' },
+  jp_boj: { rows: ['jp_call'], latest: true, charts: [{ title: '無担保コール翌日物（月平均）', s: ['jp_call'] }],
+    link: ['日本銀行（決定会合の公表資料）', 'https://www.boj.or.jp/mopo/mpmdeci/index.htm'], memo: '日本の政策金利を決める会合。政策金利は「無担保コール翌日物」という金利を目標にしていて、下の数字はその実際の値（月平均）です。' },
+  jp_cpi: { rows: ['jp_cpi', 'jp_core', 'jp_corecore'], charts: [{ title: '全国CPI（前年比）', s: ['jp_cpi', 'jp_core', 'jp_corecore'] }],
+    link: ['総務省統計局', 'https://www.stat.go.jp/data/cpi/1.html'], memo: '日本の消費者物価。日銀が重視するのは「コア（生鮮食品を除く）」です。' },
+  jp_ppi: { rows: ['jp_ppi_mom', 'jp_ppi_yoy'], charts: [{ title: '国内企業物価指数（前年比）', s: ['jp_ppi_yoy'] }],
+    link: ['日本銀行', 'https://www.boj.or.jp/statistics/pi/cgpi_release/index.htm'], memo: '日本の PPI にあたる指標。企業どうしで取引するモノの値段で、消費者物価より先に動きやすいです。' },
+  jp_gdp: { rows: ['jp_gdp'], charts: [{ title: '実質GDP（前期比年率）', s: ['jp_gdp'], hist: true }],
+    link: ['内閣府', 'https://www.esri.cao.go.jp/jp/sna/menu.html'], memo: '日本の経済全体の成長率。1次速報のあと2次速報で改定されます。' },
+  us_ism: { link: ['ISM', 'https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/'], memo: '企業の仕入れ担当者へのアンケートで作る景気の指標（PMI）。50より上なら景気拡大、下なら縮小の目安です。過去のデータは無料で公開されていないため、このアプリでは推移を表示できません。' },
+  jp_tankan: { link: ['日本銀行（短観）', 'https://www.boj.or.jp/statistics/tk/index.htm'], memo: '日銀が企業約1万社に景気の感じ方を聞く調査。大企業・製造業の「業況判断DI」が特に注目されます。' },
+  us_minutes: { link: ['FRB（FOMC）', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'], memo: '3週間前の FOMC で、どんな議論があったかの記録。今後の金利の手がかりとして注目されます。' },
+};
+const CHART_COLORS = ['--series-1', '--series-2', '--series-3', '--series-4'];
+let SER = null, SER_UPDATED = null, detailCharts = [];
+
+function shiftPeriod(p, n) {
+  if (p.includes('-Q')) { const i = +p.slice(0, 4) * 4 + (+p.slice(-1)) - 1 + n; return `${Math.floor(i / 4)}-Q${i % 4 + 1}`; }
+  const i = +p.slice(0, 4) * 12 + (+p.slice(5, 7)) - 1 + n; return `${Math.floor(i / 12)}-${pad(i % 12 + 1)}`;
+}
+const periodLabel = p => p.includes('-Q') ? `${p.slice(0, 4)}年${['1-3', '4-6', '7-9', '10-12'][+p.slice(-1) - 1]}月期` : p.length === 7 ? `${+p.slice(0, 4)}年${+p.slice(5, 7)}月分` : `${+p.slice(5, 7)}/${+p.slice(8, 10)}時点`;
+const valueOf = (s, p) => { const x = s.points.find(q => q[0] === p); return x ? x[1] : null; };
+// 日次（政策金利）の系列で、その日の時点の値
+const valueAt = (s, d) => { let v = null; for (const [k, x] of s.points) { if (k <= d) v = x; else break; } return v; };
+const fmtV = (s, v) => v == null ? '—' : (s.unit === '%' && /前月|前期|前年|差/.test(s.name) && v > 0 ? '+' : '') + fmt(v, s.digits) + (s.unit === '%' ? '%' : s.unit);
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return iso(x); };
+
+// 表の1行分：{結果, 前回}（どちらも {v, p}。p は何月分か）
+function resultAndPrev(cfg, s, e) {
+  if (cfg.latest) { const last = s.points[s.points.length - 1]; return { res: null, prev: last ? { v: last[1], p: last[0], label: '直近' } : null }; }
+  if (cfg.daily) {
+    const lastDate = s.points[s.points.length - 1][0];
+    const before = { v: valueAt(s, addDays(e.period, -1)), p: addDays(e.period, -1) };
+    if (lastDate > e.period) return { res: { v: valueAt(s, addDays(e.period, 1)), p: addDays(e.period, 1) }, prev: before };
+    return { res: null, prev: { v: valueAt(s, lastDate), p: lastDate } };
+  }
+  const v = valueOf(s, e.period);
+  let pp = shiftPeriod(e.period, -1), pv = valueOf(s, pp);
+  if (pv == null) { // まだ先の予定で、前の期も発表前なら、いちばん新しい値を出す
+    const before = s.points.filter(q => q[0] < e.period); const q = before[before.length - 1];
+    if (q) { pp = q[0]; pv = q[1]; }
+  }
+  return { res: v == null ? null : { v, p: e.period }, prev: pv == null ? null : { v: pv, p: pp } };
+}
+
+const changeText = d => Math.abs(d) < 1e-9 ? '据え置き' : `${fmt(Math.abs(d), 2)}% ${d > 0 ? '引き上げ' : '引き下げ'}`;
+
+function openDetail(e) {
+  const cfg = IND[e.ind] || {};
+  const dlg = document.getElementById('detail');
+  const future = e.date > todayIso || (e.date === todayIso && !(cfg.rows && SER && cfg.rows.some(id => SER[id] && resultAndPrev(cfg, SER[id], e).res)));
+  let table = '';
+  if (cfg.rows && SER) {
+    const rows = cfg.rows.filter(id => SER[id]).map(id => ({ s: SER[id], ...resultAndPrev(cfg, SER[id], e) }));
+    const showRes = !cfg.latest;
+    table = `<table><thead><tr><th>項目</th>${showRes ? '<th>結果</th>' : ''}<th>予想</th><th>${cfg.latest ? '直近' : '前回'}</th></tr></thead><tbody>`
+      + rows.map((r, i) => `<tr><td class="item">${esc(r.s.name)}</td>`
+        + (showRes ? (r.res ? `<td><span class="v">${fmtV(r.s, r.res.v)}</span><span class="p">${cfg.daily && r.prev ? changeText(r.res.v - r.prev.v) : periodLabel(r.res.p)}</span></td>` : `<td class="yet">${future ? '発表前' : '反映待ち'}</td>`) : '')
+        + (i === 0 ? `<td class="fc" rowspan="${rows.length}"><a href="${FORECAST_URL}" target="_blank" rel="noopener">外為どっとコム<br>で見る ↗</a></td>` : '')
+        + (r.prev ? `<td><span class="v" style="font-weight:500">${fmtV(r.s, r.prev.v)}</span><span class="p">${periodLabel(r.prev.p)}</span></td>` : '<td class="yet">—</td>')
+        + '</tr>').join('') + '</tbody></table>';
+  } else if (cfg.rows && !SER) {
+    table = '<p class="memo">数字を読み込めませんでした。少したってから開き直してください。</p>';
+  } else if (e.ind) {
+    table = `<table><thead><tr><th>項目</th><th>予想</th></tr></thead><tbody><tr><td class="item">${esc(e.title)}</td><td class="fc"><a href="${FORECAST_URL}" target="_blank" rel="noopener">外為どっとコムで見る ↗</a></td></tr></tbody></table>`;
+  }
+  const hasChart = cfg.charts && SER && cfg.charts.some(c => c.s.some(id => SER[id]));
+  dlg.innerHTML = `<div class="head ${e.cat}"><div><h2 id="detailTitle">${esc(e.title)}</h2>
+      <div class="when">${fmtDay(e.date)} ${esc(e.time || '')}（日本時間）${relText(daysUntil(e.date)) ? ' · ' + relText(daysUntil(e.date)) : ''}</div></div>
+      <button class="close" aria-label="閉じる">×</button></div>
+    <div class="body">
+      ${e.note ? `<p class="memo">${esc(e.note)}</p>` : ''}
+      ${cfg.memo ? `<p class="memo">${esc(cfg.memo)}</p>` : ''}
+      ${table}
+      <div class="actions">
+        ${hasChart ? '<button class="primary" id="showHist">📈 過去の推移を見る</button>' : ''}
+        ${cfg.link ? `<a href="${cfg.link[1]}" target="_blank" rel="noopener">${esc(cfg.link[0])}の公式ページ ↗</a>` : ''}
+      </div>
+      <div class="hist" id="hist" hidden></div>
+      ${cfg.rows ? `<p class="small">結果・前回は公式統計の最新の値です（あとから改定された値のことがあり、発表直後の数字と少し違う場合があります）。発表後、アプリへの反映は翌日になることがあります。予想は外為どっとコムの指標カレンダーで見られます。出典: 米国 FRED（セントルイス連銀）、日本 総務省・日本銀行・内閣府。${SER_UPDATED ? '数字の更新 ' + esc(SER_UPDATED.replace('T', ' ')) : ''}</p>` : ''}
+    </div>`;
+  dlg.querySelector('.close').onclick = () => dlg.close();
+  dlg.onclick = ev => { if (ev.target === dlg) dlg.close(); }; // 外側（暗いところ）を押しても閉じる
+  dlg.onclose = () => { detailCharts.forEach(c => c.remove()); detailCharts = []; };
+  const btn = dlg.querySelector('#showHist');
+  if (btn) btn.onclick = () => { btn.remove(); showHistory(cfg, e); };
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function showHistory(cfg, e) {
+  const box = document.getElementById('hist');
+  box.hidden = false;
+  if (!window.LightweightCharts) { box.innerHTML = '<p class="memo">チャートの部品を読み込めませんでした。</p>'; return; }
+  box.innerHTML = `<div class="seg" role="group" aria-label="表示期間"><button data-y="1">1年</button><button data-y="3">3年</button><button data-y="5" aria-pressed="true">5年</button><button data-y="10">10年</button><button data-y="0">全期間</button></div>`
+    + cfg.charts.map((c, i) => `<h3>${esc(c.title)}</h3><div class="legend">${c.s.filter(id => SER[id]).map((id, k) => `<span><i style="background:${css(CHART_COLORS[k])}"></i>${esc(SER[id].name)}</span>`).join('')}</div><div class="chart" id="hc${i}"></div>`).join('');
+  detailCharts.forEach(c => c.remove());
+  detailCharts = cfg.charts.map((c, i) => {
+    const digits = Math.max(...c.s.filter(id => SER[id]).map(id => SER[id].digits));
+    const opts = chartOptions(digits);
+    if (!c.step) opts.localization.dateFormat = 'yyyy/MM'; // 月次・四半期は日を出さない
+    opts.timeScale = { ...opts.timeScale, rightOffset: 3 }; // 右端の「今回」の印が切れないように
+    const chart = LightweightCharts.createChart(document.getElementById('hc' + i), opts);
+    c.s.filter(id => SER[id]).forEach((id, k) => {
+      const s = SER[id], color = css(CHART_COLORS[k]);
+      const toTime = p => p.includes('-Q') ? `${p.slice(0, 4)}-${pad((+p.slice(-1) - 1) * 3 + 1)}-01` : p.length === 7 ? p + '-01' : p;
+      let pts = s.points.map(([p, v]) => ({ time: toTime(p), value: v }));
+      if (c.step) { // 変わった日だけの記録なので、今日まで線を伸ばす
+        const last = pts[pts.length - 1];
+        if (last && last.time < todayIso) pts.push({ time: todayIso, value: last.value });
+      }
+      const series = c.hist
+        ? chart.addHistogramSeries({ priceLineVisible: false })
+        : chart.addLineSeries({ color, lineWidth: 2, priceLineVisible: false, crosshairMarkerRadius: 4, lineType: c.step ? 1 : 0 });
+      if (c.hist) pts = pts.map(p => ({ ...p, color: p.value >= 0 ? css('--series-1') : css('--hot') }));
+      series.setData(pts);
+      // この予定の期間に印を付ける
+      if (k === 0 && e.period && !cfg.daily && !c.step) {
+        const t = toTime(e.period);
+        if (pts.some(p => p.time === t)) series.setMarkers([{ time: t, position: 'aboveBar', color: css('--text-primary'), shape: 'arrowDown', text: '今回' }]);
+      }
+    });
+    return chart;
+  });
+  syncTimeScales(detailCharts);
+  const setRange = y => {
+    const to = todayIso, from = y ? `${+todayIso.slice(0, 4) - y}${todayIso.slice(4)}` : '1999-01-01';
+    detailCharts.forEach(c => { try { c.timeScale().setVisibleRange({ from, to }); } catch (_) { c.timeScale().fitContent(); } });
+  };
+  box.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    box.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    setRange(+b.dataset.y);
+  });
+  setRange(5);
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function render() { renderCalendar(); renderAgenda(); }
@@ -201,6 +395,9 @@ function goMonth(delta) {
 async function main() {
   const json = await (await fetch('data/calendar.json', { cache: 'no-cache' })).json();
   events = json.events;
+  events.forEach((e, i) => e.i = i);
+  // 指標の数字は別ファイル。読めなくてもカレンダーは出す
+  fetch('data/indicators.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { SER = j.series; SER_UPDATED = j.updated; }).catch(() => {});
   for (const e of events) { if (!byDate.has(e.date)) byDate.set(e.date, []); byDate.get(e.date).push(e); }
   range = json.range.map(d => new Date(d + 'T00:00:00'));
   document.getElementById('updated').textContent = json.updated.replace('T', ' ');
@@ -216,7 +413,17 @@ async function main() {
     b.setAttribute('aria-pressed', shown[b.dataset.cat]);
     render();
   });
+  const openFrom = ev => {
+    const el = ev.target.closest('[data-i]');
+    if (!el) return false;
+    openDetail(events[+el.dataset.i]);
+    return true;
+  };
+  document.getElementById('agenda').onclick = openFrom;
+  document.getElementById('upnext').onclick = openFrom;
+  for (const id of ['agenda', 'upnext']) document.getElementById(id).onkeydown = ev => { if (ev.key === 'Enter') openFrom(ev); };
   document.getElementById('cal').onclick = ev => {
+    if (openFrom(ev)) return;
     const day = ev.target.closest('.day[data-d]');
     if (!day) return;
     selected = day.dataset.d;

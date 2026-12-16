@@ -12,6 +12,7 @@
   - `kaizan.html` 信用買い残 ÷ プライム時価総額（週次）。時価総額は [JPX 市場別時価総額](https://www.jpx.co.jp/markets/statistics-equities/misc/02.html) の月末値（2022年3月以前は東証一部）。週ごとの値は直前の月末の時価総額を日経225の値動きで伸び縮みさせた推定値で、月末の公表値で計算した点も重ねる
   - `baibai.html` 東証3市場（プライム・スタンダード・グロース）の売買代金と出来高（日次、2022年4月〜、[元ページ](https://nikkei225jp.com/data/vol.php)）。プライムは25日平均と、過去1年の上位/下位10%の色分け付き
   - `keizai.html` 経済指標カレンダー（月ごとのカレンダー。米国の主要指標・日本の重要指標・SQ/休場日、時刻は日本時間）。予定は `scripts/build_calendar.py` に各機関の公式発表から書き写してあり、新しい予定が出たら追記して `python3 scripts/build_calendar.py` で `data/calendar.json` を作り直す
+    - 予定を押すと結果・予想・前回と過去の推移のチャートが出る。数字は `scripts/fetch_indicators.py` が FRED（米国）・e-Stat（日本CPI）・日銀 API（企業物価指数・コールレート）から取って `data/indicators.json` に保存（毎日の更新に加え、毎朝 7:10 と平日 9:20 にも `.github/workflows/indicators.yml` で取得）。予想は外為どっとコムの指標カレンダーへのリンク
 - データ: [`data/touraku.csv`](data/touraku.csv)、[`data/sinyou.csv`](data/sinyou.csv)、[`data/saitei.csv`](data/saitei.csv)、[`data/valuation.csv`](data/valuation.csv)、[`data/us10y.csv`](data/us10y.csv)、[`data/yield.csv`](data/yield.csv)、[`data/jika.csv`](data/jika.csv)、[`data/vol.csv`](data/vol.csv)（画面用は同名の `.json`）
   - 信用残の金額は億円、株数は千株。2009年6月以降の週次データ
   - 裁定残の金額は億円（2024年10月〜）、株数は千株（2025年11月〜）
@@ -41,4 +42,5 @@ python3 scripts/fetch_yield.py       # 米国債利回り（逆イールド用�
 python3 scripts/fetch_jika.py        # 東証の市場別時価総額（月末）を手動更新（要 openpyxl）
 python3 scripts/fetch_vol.py         # 東証3市場の売買代金・出来高を手動更新
 python3 scripts/build_calendar.py    # 経済指標カレンダーの予定表を作り直す
+python3 scripts/fetch_indicators.py  # 経済指標の結果・推移を手動更新
 ```
